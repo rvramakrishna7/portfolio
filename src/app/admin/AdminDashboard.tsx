@@ -237,6 +237,11 @@ export function AdminDashboard() {
   const [isImportingChannels, setIsImportingChannels] = useState(false);
   const [channelFeedback, setChannelFeedback] = useState<string | null>(null);
 
+  // Settings: Web Search Discovery state
+  const [searchUsageToday, setSearchUsageToday] = useState<{ countToday: number; dailyQuota: number } | null>(null);
+  const [isSearchingWeb, setIsSearchingWeb] = useState(false);
+  const [searchFeedback, setSearchFeedback] = useState<string | null>(null);
+
   // Outreach Drafts state (Bundle B1)
   const [drafts, setDrafts] = useState<OutreachDraft[]>([]);
   const [draftCounts, setDraftCounts] = useState<DraftCountsByStatus>({
@@ -631,14 +636,27 @@ export function AdminDashboard() {
     }
   }, []);
 
+  const fetchSearchUsage = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/search/discovery");
+      if (res.ok) {
+        const data = await res.json();
+        setSearchUsageToday({ countToday: data.countToday, dailyQuota: data.dailyQuota });
+      }
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   useEffect(() => {
     if (activeTab === "settings") {
       let ignore = false;
       const load = async () => {
         try {
-          const [boardsRes, channelsRes] = await Promise.all([
+          const [boardsRes, channelsRes, searchRes] = await Promise.all([
             fetch("/api/admin/boards"),
             fetch("/api/admin/channels"),
+            fetch("/api/admin/search/discovery"),
           ]);
           if (boardsRes.ok) {
             const data = await boardsRes.json();
@@ -650,6 +668,12 @@ export function AdminDashboard() {
             const data = await channelsRes.json();
             if (!ignore) {
               setChannels(data.channels || []);
+            }
+          }
+          if (searchRes.ok) {
+            const data = await searchRes.json();
+            if (!ignore) {
+              setSearchUsageToday({ countToday: data.countToday, dailyQuota: data.dailyQuota });
             }
           }
         } catch {
@@ -780,6 +804,27 @@ export function AdminDashboard() {
       setChannelFeedback(`Error: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setIsImportingChannels(false);
+    }
+  };
+
+  const handleRunWebSearch = async () => {
+    setIsSearchingWeb(true);
+    setSearchFeedback(null);
+    try {
+      const res = await fetch("/api/admin/search/discovery", {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Web search discovery failed");
+      }
+      setSearchFeedback(`Search discovery complete: ${data.added} added, ${data.duplicates} duplicates, ${data.filtered} filtered (${data.countToday}/${data.dailyQuota || 20} queries used today).`);
+      await fetchSearchUsage();
+      await fetchJobs();
+    } catch (err: unknown) {
+      setSearchFeedback(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setIsSearchingWeb(false);
     }
   };
 
@@ -2378,6 +2423,34 @@ export function AdminDashboard() {
                       </div>
                     ) : (
                       <p className="admin-connection-hint" style={{ margin: 0 }}>No channels configured.</p>
+                    )}
+                  </div>
+
+                  {/* Web Search Discovery */}
+                  <div className="admin-custom-boards-card" data-testid="search-discovery-card">
+                    <div className="admin-connection-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div>
+                        <h3 className="admin-connection-title" style={{ margin: "0 0 4px 0" }}>Web Search Discovery</h3>
+                        <span className="admin-connection-badge ready">
+                          {searchUsageToday ? `${searchUsageToday.countToday}/${searchUsageToday.dailyQuota} queries today` : "Active"}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn primary btn-sm"
+                        onClick={handleRunWebSearch}
+                        disabled={isSearchingWeb}
+                      >
+                        {isSearchingWeb ? "Searching..." : "Search the web now"}
+                      </button>
+                    </div>
+                    <p className="admin-connection-desc">
+                      Rotates targeted search queries across LinkedIn and external job boards. Ingests leads without scraping restricted sites.
+                    </p>
+                    {searchFeedback && (
+                      <div className="admin-feedback-box" role="status">
+                        <p style={{ margin: 0 }}>{searchFeedback}</p>
+                      </div>
                     )}
                   </div>
                 </div>

@@ -3,6 +3,7 @@ import { parseInboundCandidates, processAndIngestInboundCandidates } from "../..
 import { getJobsRepository } from "../../../../lib/jobs/repository";
 import { safeCompare } from "../../../../lib/admin/safe-compare";
 import { importChannels } from "../../../../lib/inbound/channel-import";
+import { runDailyJobSearch } from "../../../../lib/search/search-runner";
 
 export const dynamic = "force-dynamic";
 
@@ -106,12 +107,19 @@ export async function POST(req: NextRequest) {
       await sendTelegramReply(botToken, chatId, "Importing...");
     }
     const repo = getJobsRepository();
-    const res = await importChannels({ repo, budgetMs: 45000 });
-    const summary = `Imported ${res.totalNew} new from ${res.channels.length} channels. Hidden: ${res.totalHiddenExperience} experience, ${res.totalHiddenBatch} batch. Scam flagged: ${res.totalFlagged}`;
+    const chanRes = await importChannels({ repo, budgetMs: 35000 });
+    let searchAdded = 0;
+    try {
+      const searchRes = await runDailyJobSearch({ repo, budgetMs: 10000 });
+      searchAdded = searchRes.added;
+    } catch {
+      // Tolerate web search failure
+    }
+    const summary = `Imported ${chanRes.totalNew} new from ${chanRes.channels.length} channels. Hidden: ${chanRes.totalHiddenExperience} experience, ${chanRes.totalHiddenBatch} batch. Scam flagged: ${chanRes.totalFlagged}. Web search: ${searchAdded} new.`;
     if (botToken && chatId) {
       await sendTelegramReply(botToken, chatId, summary);
     }
-    return NextResponse.json({ ok: true, command: "run_search", result: res }, { headers: NOINDEX_HEADERS });
+    return NextResponse.json({ ok: true, command: "run_search", result: chanRes, searchAdded }, { headers: NOINDEX_HEADERS });
   }
 
   if (!text) {

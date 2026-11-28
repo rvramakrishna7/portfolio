@@ -4,6 +4,7 @@ import { getJobsRepository } from "@/lib/jobs/repository";
 import { safeCompare } from "@/lib/admin/safe-compare";
 import { checkRepliesAndAlert } from "@/lib/inbound/reply-detect";
 import { importChannels } from "@/lib/inbound/channel-import";
+import { runDailyJobSearch } from "@/lib/search/search-runner";
 
 export const maxDuration = 60;
 
@@ -84,6 +85,20 @@ export async function GET(req: Request) {
       }
     }
 
+    // Run web search discovery if budget permits
+    let searchAdded = 0;
+    if (Date.now() - startTime < maxExecutionMs) {
+      try {
+        const searchRes = await runDailyJobSearch({
+          repo,
+          budgetMs: Math.max(1000, maxExecutionMs - (Date.now() - startTime)),
+        });
+        searchAdded = searchRes.added;
+      } catch {
+        // Silently tolerate search error in cron search
+      }
+    }
+
     return NextResponse.json({
       success: true,
       runId,
@@ -93,6 +108,7 @@ export async function GET(req: Request) {
       pendingTriage,
       repliesChecked,
       channelsImported,
+      searchAdded,
     });
   } catch (err: unknown) {
     return NextResponse.json(

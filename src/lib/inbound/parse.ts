@@ -893,8 +893,8 @@ export async function processAndIngestInboundCandidates(
     };
 
     const isInbox =
-      (candidate.inbound_source && ["telegram", "whatsapp", "pasted", "paste"].includes(candidate.inbound_source)) ||
-      ["telegram", "whatsapp", "pasted", "paste"].includes(candidate.source);
+      (candidate.inbound_source && ["telegram", "whatsapp", "pasted", "paste", "search"].includes(candidate.inbound_source)) ||
+      ["telegram", "whatsapp", "pasted", "paste", "search"].includes(candidate.source);
 
     // 1. Language classification
     const lang = detectLanguage(normalizedJob.title, normalizedJob.description);

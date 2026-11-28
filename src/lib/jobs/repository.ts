@@ -422,6 +422,8 @@ export interface JobsRepository {
   countDrafts(jobId?: string): Promise<DraftCountsByStatus>;
   countGenerationsToday(): Promise<number>;
   countAnswersToday(): Promise<number>;
+  countSearchQueriesToday(): Promise<number>;
+  recordSearchQueryRun(count?: number): Promise<void>;
   getPipelineJobs(): Promise<PipelineJob[]>;
   recordVisit(code: string, isBot: boolean, country: string | null): Promise<void>;
   visitsForJob(jobId: string): Promise<{ count: number; lastVisitAt: string | null }>;
@@ -1633,6 +1635,20 @@ export class InMemoryJobsRepository implements JobsRepository {
         .map((d) => d.job_id)
     );
     return todayJobIds.size;
+  }
+
+  private searchQueryRuns: Array<{ date: string; count: number }> = [];
+
+  async countSearchQueriesToday(): Promise<number> {
+    const today = new Date().toISOString().slice(0, 10);
+    return this.searchQueryRuns
+      .filter((r) => r.date === today)
+      .reduce((acc, curr) => acc + curr.count, 0);
+  }
+
+  async recordSearchQueryRun(count = 1): Promise<void> {
+    const today = new Date().toISOString().slice(0, 10);
+    this.searchQueryRuns.push({ date: today, count });
   }
 
   async countAnswersToday(): Promise<number> {
@@ -3674,6 +3690,20 @@ export class NeonJobsRepository implements JobsRepository {
     } catch {
       return 0;
     }
+  }
+
+  private searchQueryRuns: Array<{ date: string; count: number }> = [];
+
+  async countSearchQueriesToday(): Promise<number> {
+    const today = new Date().toISOString().slice(0, 10);
+    return this.searchQueryRuns
+      .filter((r) => r.date === today)
+      .reduce((acc, curr) => acc + curr.count, 0);
+  }
+
+  async recordSearchQueryRun(count = 1): Promise<void> {
+    const today = new Date().toISOString().slice(0, 10);
+    this.searchQueryRuns.push({ date: today, count });
   }
 
   async countAnswersToday(): Promise<number> {
