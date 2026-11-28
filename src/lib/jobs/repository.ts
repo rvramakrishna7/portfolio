@@ -343,6 +343,29 @@ export interface JobToJudge {
   description: string | null;
 }
 
+export interface InboundChannel {
+  id: string;
+  username: string;
+  title: string | null;
+  kind: "jobs" | "hackathons";
+  enabled: boolean;
+  last_message_id: number;
+  last_run_at: string | null;
+  last_error: string | null;
+  seen_total: number;
+  kept_total: number;
+  flagged_total: number;
+  added_at: string;
+}
+
+export interface ChannelRunStats {
+  lastMessageId?: number;
+  seen: number;
+  kept: number;
+  flagged: number;
+  error?: string | null;
+}
+
 export interface JobsRepository {
   setJobDescription?(id: string, description: string): Promise<boolean>;
   listJobsToJudge?(limit: number): Promise<JobToJudge[]>;
@@ -415,6 +438,11 @@ export interface JobsRepository {
   replyEventsForJob(jobId: string): Promise<ReplyEvent[]>;
   getDraftByTrackCode?(code: string): Promise<OutreachDraft | null>;
   listVisitsWithDrafts?(): Promise<Array<{ code: string; visited_at: string; is_bot: boolean; country: string | null; job_title?: string; job_company?: string }>>;
+  listChannels(kind?: "jobs" | "hackathons"): Promise<InboundChannel[]>;
+  addChannel(channel: { username: string; kind?: "jobs" | "hackathons"; title?: string }): Promise<InboundChannel>;
+  setChannelEnabled(id: string, enabled: boolean): Promise<void>;
+  removeChannel(id: string): Promise<void>;
+  recordChannelRun(id: string, stats: ChannelRunStats): Promise<void>;
 }
 
 // Helper to determine whether a job matches a specific hidden reason filter
@@ -484,6 +512,40 @@ export function matchesHiddenReason(
   }
 }
 
+export const DEFAULT_SEEDED_CHANNELS: Array<{ username: string; kind: "jobs" | "hackathons"; title: string }> = [
+  { username: "internfreak", kind: "jobs", title: "Intern Freak" },
+  { username: "jobsandinternshipsupdates", kind: "jobs", title: "Jobs and Internships Updates" },
+  { username: "offcampusjobsindia", kind: "jobs", title: "Off Campus Jobs India" },
+  { username: "fresherjobinfo", kind: "jobs", title: "Fresher Job Info" },
+  { username: "freshersdunia", kind: "jobs", title: "Freshers Dunia" },
+  { username: "FreshersHunt", kind: "jobs", title: "Freshers Hunt" },
+  { username: "codingmaster52", kind: "jobs", title: "Coding Master" },
+  { username: "jobs_internship", kind: "jobs", title: "Jobs & Internship" },
+  { username: "IndiaSoftwareTechnicalJobs", kind: "jobs", title: "India Software Technical Jobs" },
+  { username: "TechHub30", kind: "jobs", title: "Tech Hub" },
+  { username: "hireageek", kind: "jobs", title: "Hire A Geek" },
+  { username: "remoteeverafter", kind: "jobs", title: "Remote Ever After" },
+  { username: "WeMakeDevs", kind: "hackathons", title: "WeMakeDevs" },
+  { username: "Hackathonlistworld", kind: "hackathons", title: "Hackathon List World" },
+];
+
+function mapChannelRow(r: Record<string, unknown>): InboundChannel {
+  return {
+    id: String(r.id),
+    username: String(r.username),
+    title: r.title ? String(r.title) : null,
+    kind: r.kind as "jobs" | "hackathons",
+    enabled: Boolean(r.enabled),
+    last_message_id: Number(r.last_message_id || 0),
+    last_run_at: r.last_run_at ? new Date(String(r.last_run_at)).toISOString() : null,
+    last_error: r.last_error ? String(r.last_error) : null,
+    seen_total: Number(r.seen_total || 0),
+    kept_total: Number(r.kept_total || 0),
+    flagged_total: Number(r.flagged_total || 0),
+    added_at: r.added_at ? new Date(String(r.added_at)).toISOString() : new Date().toISOString(),
+  };
+}
+
 // In-Memory implementation for tests or when DB is not configured
 export class InMemoryJobsRepository implements JobsRepository {
   private jobs = new Map<string, StoredJob>();
@@ -492,6 +554,31 @@ export class InMemoryJobsRepository implements JobsRepository {
   private drafts = new Map<string, OutreachDraft>();
   private visits: Array<{ code: string; visited_at: string; is_bot: boolean; country: string | null }> = [];
   private replyEvents: ReplyEvent[] = [];
+  private channels = new Map<string, InboundChannel>();
+
+  constructor() {
+    this.seedDefaultChannels();
+  }
+
+  private seedDefaultChannels() {
+    DEFAULT_SEEDED_CHANNELS.forEach((c, idx) => {
+      const id = `chan-seed-${idx + 1}`;
+      this.channels.set(id, {
+        id,
+        username: c.username,
+        title: c.title,
+        kind: c.kind,
+        enabled: true,
+        last_message_id: 0,
+        last_run_at: null,
+        last_error: null,
+        seen_total: 0,
+        kept_total: 0,
+        flagged_total: 0,
+        added_at: new Date(Date.now() - (100 - idx) * 1000).toISOString(),
+      });
+    });
+  }
 
   async upsertJob(
     job: NormalizedJob,
@@ -1646,6 +1733,71 @@ export class InMemoryJobsRepository implements JobsRepository {
       });
     }
     return result;
+  }
+
+  async listChannels(kind?: "jobs" | "hackathons"): Promise<InboundChannel[]> {
+    let list = Array.from(this.channels.values());
+    if (kind) {
+      list = list.filter((c) => c.kind === kind);
+    }
+    return list.sort((a, b) => a.added_at.localeCompare(b.added_at));
+  }
+
+  async addChannel(channel: { username: string; kind?: "jobs" | "hackathons"; title?: string }): Promise<InboundChannel> {
+    const cleanUser = channel.username.replace(/^@/, "").trim();
+    const existing = Array.from(this.channels.values()).find(
+      (c) => c.username.toLowerCase() === cleanUser.toLowerCase()
+    );
+    if (existing) {
+      if (channel.title) existing.title = channel.title;
+      return { ...existing };
+    }
+    const created: InboundChannel = {
+      id: `chan-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      username: cleanUser,
+      title: channel.title || null,
+      kind: channel.kind || "jobs",
+      enabled: true,
+      last_message_id: 0,
+      last_run_at: null,
+      last_error: null,
+      seen_total: 0,
+      kept_total: 0,
+      flagged_total: 0,
+      added_at: new Date().toISOString(),
+    };
+    this.channels.set(created.id, created);
+    return { ...created };
+  }
+
+  async setChannelEnabled(id: string, enabled: boolean): Promise<void> {
+    const chan = this.channels.get(id) || Array.from(this.channels.values()).find((c) => c.username === id);
+    if (chan) {
+      chan.enabled = enabled;
+    }
+  }
+
+  async removeChannel(id: string): Promise<void> {
+    if (this.channels.has(id)) {
+      this.channels.delete(id);
+    } else {
+      const found = Array.from(this.channels.values()).find((c) => c.username === id);
+      if (found) this.channels.delete(found.id);
+    }
+  }
+
+  async recordChannelRun(id: string, stats: ChannelRunStats): Promise<void> {
+    const chan = this.channels.get(id) || Array.from(this.channels.values()).find((c) => c.username === id);
+    if (chan) {
+      if (stats.lastMessageId !== undefined) {
+        chan.last_message_id = Math.max(chan.last_message_id, stats.lastMessageId);
+      }
+      chan.seen_total += stats.seen;
+      chan.kept_total += stats.kept;
+      chan.flagged_total += stats.flagged;
+      chan.last_run_at = new Date().toISOString();
+      chan.last_error = stats.error ?? null;
+    }
   }
 }
 
@@ -3764,6 +3916,76 @@ export class NeonJobsRepository implements JobsRepository {
     } catch {
       return [];
     }
+  }
+
+  async listChannels(kind?: "jobs" | "hackathons"): Promise<InboundChannel[]> {
+    const sql = this.resolveSql();
+    try {
+      const rows = kind
+        ? ((await sql`
+            SELECT id, username, title, kind, enabled, last_message_id, last_run_at, last_error, seen_total, kept_total, flagged_total, added_at
+            FROM inbound_channels
+            WHERE kind = ${kind}
+            ORDER BY added_at ASC
+          `) as Record<string, unknown>[])
+        : ((await sql`
+            SELECT id, username, title, kind, enabled, last_message_id, last_run_at, last_error, seen_total, kept_total, flagged_total, added_at
+            FROM inbound_channels
+            ORDER BY added_at ASC
+          `) as Record<string, unknown>[]);
+      return rows.map(mapChannelRow);
+    } catch {
+      return [];
+    }
+  }
+
+  async addChannel(channel: { username: string; kind?: "jobs" | "hackathons"; title?: string }): Promise<InboundChannel> {
+    const sql = this.resolveSql();
+    const cleanUser = channel.username.replace(/^@/, "").trim();
+    const kind = channel.kind || "jobs";
+    const cleanTitle = channel.title?.trim() || null;
+    const rows = (await sql`
+      INSERT INTO inbound_channels (username, kind, title)
+      VALUES (${cleanUser}, ${kind}, ${cleanTitle})
+      ON CONFLICT (username) DO UPDATE
+        SET title = COALESCE(EXCLUDED.title, inbound_channels.title)
+      RETURNING id, username, title, kind, enabled, last_message_id, last_run_at, last_error, seen_total, kept_total, flagged_total, added_at
+    `) as Record<string, unknown>[];
+    return mapChannelRow(rows[0]);
+  }
+
+  async setChannelEnabled(id: string, enabled: boolean): Promise<void> {
+    const sql = this.resolveSql();
+    await sql`
+      UPDATE inbound_channels
+      SET enabled = ${enabled}
+      WHERE id = ${id}::uuid
+    `;
+  }
+
+  async removeChannel(id: string): Promise<void> {
+    const sql = this.resolveSql();
+    await sql`
+      DELETE FROM inbound_channels
+      WHERE id = ${id}::uuid
+    `;
+  }
+
+  async recordChannelRun(id: string, stats: ChannelRunStats): Promise<void> {
+    const sql = this.resolveSql();
+    const lastMsgId = stats.lastMessageId ?? 0;
+    const lastErr = stats.error ?? null;
+    await sql`
+      UPDATE inbound_channels
+      SET
+        last_message_id = GREATEST(last_message_id, ${lastMsgId}),
+        seen_total = seen_total + ${stats.seen},
+        kept_total = kept_total + ${stats.kept},
+        flagged_total = flagged_total + ${stats.flagged},
+        last_run_at = NOW(),
+        last_error = ${lastErr}
+      WHERE id = ${id}::uuid
+    `;
   }
 }
 

@@ -25,6 +25,8 @@ export interface InboundCandidate {
   posted_at?: string;
   isRemote?: boolean;
   workplaceType?: string;
+  channel?: string;
+  messageId?: number;
 }
 
 export interface IngestResult {
@@ -886,6 +888,8 @@ export async function processAndIngestInboundCandidates(
       isRemote: candidate.isRemote,
       inboundRaw: candidate.inbound_raw,
       inboundSource: candidate.inbound_source,
+      channel: candidate.channel,
+      messageId: candidate.messageId,
     };
 
     const isInbox =

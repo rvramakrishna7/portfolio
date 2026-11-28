@@ -13,6 +13,7 @@ export interface SkillWeight {
 export const MAX_AGE_DAYS_DEFAULT = 7;
 export const ALLOWED_MAX_AGE_DAYS = [3, 7, 10] as const;
 export type AllowedMaxAgeDays = (typeof ALLOWED_MAX_AGE_DAYS)[number];
+export const GRAD_YEAR = 2026;
 
 export const NON_ENGINEERING_TITLE_WORDS = [
   "sales",

@@ -15,6 +15,7 @@ export interface SafeFetchOptions {
   maxRedirects?: number;
   fetchFn?: typeof fetch;
   dnsLookupFn?: (hostname: string) => Promise<Array<{ address: string; family: number }>>;
+  headers?: Record<string, string>;
 }
 
 const DEFAULT_TIMEOUT_MS = 8000;
@@ -210,8 +211,9 @@ export async function safeFetch(
       const res = await fetchFn(currentUrl, {
         method: "GET",
         headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "User-Agent": options?.headers?.["User-Agent"] || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          Accept: options?.headers?.Accept || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          ...options?.headers,
         },
         redirect: "manual",
         signal: controller.signal,

@@ -3,6 +3,7 @@ import { startJobSearch, stepJobSearch } from "@/lib/jobs/pipeline";
 import { getJobsRepository } from "@/lib/jobs/repository";
 import { safeCompare } from "@/lib/admin/safe-compare";
 import { checkRepliesAndAlert } from "@/lib/inbound/reply-detect";
+import { importChannels } from "@/lib/inbound/channel-import";
 
 export const maxDuration = 60;
 
@@ -69,6 +70,20 @@ export async function GET(req: Request) {
       }
     }
 
+    // Import channels if budget permits
+    let channelsImported = 0;
+    if (Date.now() - startTime < maxExecutionMs) {
+      try {
+        const chanRes = await importChannels({
+          repo,
+          deadline: startTime + maxExecutionMs,
+        });
+        channelsImported = chanRes.totalNew;
+      } catch {
+        // Silently tolerate channel import error in cron search
+      }
+    }
+
     return NextResponse.json({
       success: true,
       runId,
@@ -77,6 +92,7 @@ export async function GET(req: Request) {
       remainingBoards,
       pendingTriage,
       repliesChecked,
+      channelsImported,
     });
   } catch (err: unknown) {
     return NextResponse.json(

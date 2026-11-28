@@ -192,4 +192,48 @@ describe("POST /api/telegram/webhook", () => {
     const replyBody = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(replyBody.text).toContain("No job found in message");
   });
+
+  it("handles 'run search' command from owner chat by importing channels and replying summary", async () => {
+    const req = makeRequest(
+      {
+        message: {
+          chat: { id: 99887766 },
+          text: "run search",
+        },
+      },
+      { "x-telegram-bot-api-secret-token": "correct_secret_xyz" }
+    );
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.handled || data.command).toBe("run_search");
+
+    // Expect 2 Telegram sendMessage replies: "Importing..." and summary line
+    const telegramCalls = fetchMock.mock.calls.filter((c) => String(c[0]).includes("api.telegram.org"));
+    expect(telegramCalls).toHaveLength(2);
+    const firstCall = JSON.parse(telegramCalls[0][1].body);
+    expect(firstCall.text).toBe("Importing...");
+
+    const secondCall = JSON.parse(telegramCalls[1][1].body);
+    expect(secondCall.text).toMatch(/Imported \d+ new from \d+ channels/);
+  });
+
+  it("ignores 'run search' command from non-owner chat with 200 OK and zero replies", async () => {
+    const req = makeRequest(
+      {
+        message: {
+          chat: { id: 11223344 }, // non-owner
+          text: "run search",
+        },
+      },
+      { "x-telegram-bot-api-secret-token": "correct_secret_xyz" }
+    );
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.ignored).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

@@ -73,4 +73,18 @@ describe("SQL migration splitter (splitSql)", () => {
       expect(stmt.startsWith("ALTER") || stmt.startsWith("CREATE")).toBe(true);
     }
   });
+
+  it("correctly splits 010_channels.sql without '$$' blocks", () => {
+    const migrationPath = path.resolve(
+      __dirname,
+      "../../db/migrations/010_channels.sql"
+    );
+    const content = fs.readFileSync(migrationPath, "utf8");
+    const statements = splitSql(content);
+
+    expect(statements.length).toBeGreaterThan(0);
+    for (const stmt of statements) {
+      expect(stmt.startsWith("CREATE") || stmt.startsWith("INSERT")).toBe(true);
+    }
+  });
 });

@@ -27,6 +27,8 @@ export interface NormalizedJob {
   workplaceType?: string;
   inboundRaw?: string;
   inboundSource?: string;
+  channel?: string;
+  messageId?: number;
 }
 
 export interface AdapterResult {

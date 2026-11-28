@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { parseInboundCandidates, processAndIngestInboundCandidates } from "../../../../lib/inbound/parse";
 import { getJobsRepository } from "../../../../lib/jobs/repository";
 import { safeCompare } from "../../../../lib/admin/safe-compare";
+import { importChannels } from "../../../../lib/inbound/channel-import";
 
 export const dynamic = "force-dynamic";
 
@@ -97,6 +98,20 @@ export async function POST(req: NextRequest) {
       { ok: true, ignored: true },
       { headers: NOINDEX_HEADERS }
     );
+  }
+
+  const lowerText = text.toLowerCase().trim();
+  if (lowerText === "run search" || lowerText === "/run") {
+    if (botToken && chatId) {
+      await sendTelegramReply(botToken, chatId, "Importing...");
+    }
+    const repo = getJobsRepository();
+    const res = await importChannels({ repo, budgetMs: 45000 });
+    const summary = `Imported ${res.totalNew} new from ${res.channels.length} channels. Hidden: ${res.totalHiddenExperience} experience, ${res.totalHiddenBatch} batch. Scam flagged: ${res.totalFlagged}`;
+    if (botToken && chatId) {
+      await sendTelegramReply(botToken, chatId, summary);
+    }
+    return NextResponse.json({ ok: true, command: "run_search", result: res }, { headers: NOINDEX_HEADERS });
   }
 
   if (!text) {

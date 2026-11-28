@@ -11,6 +11,7 @@ import { buildEmailParts, type EmailMode } from "@/lib/outreach/email-format";
 import {
   StoredJob,
   CustomBoard,
+  InboundChannel,
   HiddenReasonsCounts,
   OutreachDraft,
   DraftCountsByStatus,
@@ -226,6 +227,15 @@ export function AdminDashboard() {
   const [newBoardLabel, setNewBoardLabel] = useState("");
   const [isAddingBoard, setIsAddingBoard] = useState(false);
   const [boardFeedback, setBoardFeedback] = useState<string | null>(null);
+
+  // Settings: Telegram Channels state
+  const [channels, setChannels] = useState<InboundChannel[]>([]);
+  const [newChannelUsername, setNewChannelUsername] = useState("");
+  const [newChannelTitle, setNewChannelTitle] = useState("");
+  const [newChannelKind, setNewChannelKind] = useState<"jobs" | "hackathons">("jobs");
+  const [isAddingChannel, setIsAddingChannel] = useState(false);
+  const [isImportingChannels, setIsImportingChannels] = useState(false);
+  const [channelFeedback, setChannelFeedback] = useState<string | null>(null);
 
   // Outreach Drafts state (Bundle B1)
   const [drafts, setDrafts] = useState<OutreachDraft[]>([]);
@@ -609,16 +619,37 @@ export function AdminDashboard() {
     }
   }, []);
 
+  const fetchChannels = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/channels");
+      if (res.ok) {
+        const data = await res.json();
+        setChannels(data.channels || []);
+      }
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   useEffect(() => {
     if (activeTab === "settings") {
       let ignore = false;
       const load = async () => {
         try {
-          const res = await fetch("/api/admin/boards");
-          if (res.ok) {
-            const data = await res.json();
+          const [boardsRes, channelsRes] = await Promise.all([
+            fetch("/api/admin/boards"),
+            fetch("/api/admin/channels"),
+          ]);
+          if (boardsRes.ok) {
+            const data = await boardsRes.json();
             if (!ignore) {
               setCustomBoards(data.boards || []);
+            }
+          }
+          if (channelsRes.ok) {
+            const data = await channelsRes.json();
+            if (!ignore) {
+              setChannels(data.channels || []);
             }
           }
         } catch {
@@ -671,6 +702,84 @@ export function AdminDashboard() {
       }
     } catch {
       // Ignore
+    }
+  };
+
+  const handleAddChannel = async () => {
+    if (!newChannelUsername.trim()) return;
+    setIsAddingChannel(true);
+    setChannelFeedback(null);
+    try {
+      const res = await fetch("/api/admin/channels", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: newChannelUsername.trim(),
+          kind: newChannelKind,
+          title: newChannelTitle.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to add channel");
+      }
+      setChannelFeedback(`Channel '@${data.channel?.username || newChannelUsername}' added successfully.`);
+      setNewChannelUsername("");
+      setNewChannelTitle("");
+      await fetchChannels();
+    } catch (err: unknown) {
+      setChannelFeedback(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setIsAddingChannel(false);
+    }
+  };
+
+  const handleToggleChannel = async (id: string, currentEnabled: boolean) => {
+    try {
+      const res = await fetch(`/api/admin/channels/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: !currentEnabled }),
+      });
+      if (res.ok) {
+        await fetchChannels();
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleDeleteChannel = async (id: string) => {
+    try {
+      const res = await fetch(`/api/admin/channels/${id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        await fetchChannels();
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleImportChannels = async () => {
+    setIsImportingChannels(true);
+    setChannelFeedback(null);
+    try {
+      const res = await fetch("/api/admin/channels/import", {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Import failed");
+      }
+      setChannelFeedback(`Import completed: ${data.kept} kept, ${data.flagged} scam flagged, ${data.seen} seen.`);
+      await fetchChannels();
+      await fetchJobs();
+    } catch (err: unknown) {
+      setChannelFeedback(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setIsImportingChannels(false);
     }
   };
 
@@ -1678,9 +1787,11 @@ export function AdminDashboard() {
                                 <span className="admin-meta-sep">•</span>
                                 <span className="admin-job-source-tag">
                                   via <a href={job.url} target="_blank" rel="noopener noreferrer">{job.source}</a>
-                                  {job.inbound_source && (
+                                  {job.source === "telegram" && (job.raw as { channel?: string } | null)?.channel ? (
+                                    <span className="admin-inbound-subtag">, @{(job.raw as { channel: string }).channel}</span>
+                                  ) : job.inbound_source ? (
                                     <span className="admin-inbound-subtag"> ({job.inbound_source})</span>
-                                  )}
+                                  ) : null}
                                 </span>
                                 <span className="admin-meta-sep">•</span>
                                 <span className="admin-job-date">
@@ -2155,6 +2266,118 @@ export function AdminDashboard() {
                       </div>
                     ) : (
                       <p className="admin-connection-hint" style={{ margin: 0 }}>No custom boards added yet.</p>
+                    )}
+                  </div>
+
+                  {/* Telegram Channels Manager */}
+                  <div className="admin-custom-boards-card" data-testid="channels-card">
+                    <div className="admin-connection-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div>
+                        <h3 className="admin-connection-title" style={{ margin: "0 0 4px 0" }}>Telegram Public Channels</h3>
+                        <span className="admin-connection-badge">
+                          {channels.length} channel{channels.length === 1 ? "" : "s"}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn primary btn-sm"
+                        onClick={handleImportChannels}
+                        disabled={isImportingChannels}
+                      >
+                        {isImportingChannels ? "Importing..." : "Import channels now"}
+                      </button>
+                    </div>
+                    <p className="admin-connection-desc">
+                      Ingest early-career opportunities and hackathons directly from public Telegram channels.
+                    </p>
+
+                    <div className="admin-board-form">
+                      <label htmlFor="channel-kind-select" className="sr-only">Kind</label>
+                      <select
+                        id="channel-kind-select"
+                        className="admin-select"
+                        value={newChannelKind}
+                        onChange={(e) => setNewChannelKind(e.target.value as "jobs" | "hackathons")}
+                      >
+                        <option value="jobs">Jobs</option>
+                        <option value="hackathons">Hackathons</option>
+                      </select>
+
+                      <label htmlFor="channel-username-input" className="sr-only">Channel Username or Link</label>
+                      <input
+                        id="channel-username-input"
+                        type="text"
+                        className="admin-input"
+                        placeholder="@username or t.me/s/..."
+                        value={newChannelUsername}
+                        onChange={(e) => setNewChannelUsername(e.target.value)}
+                      />
+
+                      <label htmlFor="channel-title-input" className="sr-only">Title</label>
+                      <input
+                        id="channel-title-input"
+                        type="text"
+                        className="admin-input"
+                        placeholder="title (optional)"
+                        value={newChannelTitle}
+                        onChange={(e) => setNewChannelTitle(e.target.value)}
+                      />
+
+                      <button
+                        type="button"
+                        className="btn primary btn-sm"
+                        onClick={handleAddChannel}
+                        disabled={isAddingChannel || !newChannelUsername.trim()}
+                      >
+                        {isAddingChannel ? "Adding..." : "Add channel"}
+                      </button>
+                    </div>
+
+                    {channelFeedback && (
+                      <div className="admin-feedback-box" role="status">
+                        <p style={{ margin: 0 }}>{channelFeedback}</p>
+                      </div>
+                    )}
+
+                    {channels.length > 0 ? (
+                      <div className="admin-board-list" aria-label="Monitored Telegram channels">
+                        {channels.map((ch) => (
+                          <div key={ch.id} className="admin-board-item" data-channel-username={ch.username}>
+                            <div className="admin-board-info" style={{ flexWrap: "wrap", gap: "8px" }}>
+                              <span className="admin-board-kind">{ch.kind}</span>
+                              <strong className="admin-board-slug">@{ch.username}</strong>
+                              {ch.title && <span className="admin-board-label">({ch.title})</span>}
+                              <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
+                                seen {ch.seen_total} • kept {ch.kept_total} • flagged {ch.flagged_total}
+                              </span>
+                              {ch.last_error && (
+                                <span style={{ fontSize: "0.75rem", color: "var(--danger, #d9534f)" }} title={ch.last_error}>
+                                  [error: {ch.last_error.slice(0, 30)}]
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                              <button
+                                type="button"
+                                className={`btn btn-sm ${ch.enabled ? "secondary" : "ghost"}`}
+                                onClick={() => handleToggleChannel(ch.id, ch.enabled)}
+                                title={ch.enabled ? "Disable channel" : "Enable channel"}
+                              >
+                                {ch.enabled ? "Enabled" : "Disabled"}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn ghost btn-sm btn-danger"
+                                onClick={() => handleDeleteChannel(ch.id)}
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="admin-connection-hint" style={{ margin: 0 }}>No channels configured.</p>
                     )}
                   </div>
                 </div>
