@@ -138,7 +138,7 @@ test.describe("Admin Jobs Engine (J2)", () => {
     await expect(hnCard.locator(".email-badge")).toHaveText("Email available");
 
     // Assert status chips show "Exp: " and "Geo: " prefixes
-    await expect(ghCard.locator(".exp-badge")).toHaveText("Exp: junior");
+    await expect(ghCard.locator(".exp-badge:not(.unclear)")).toHaveText("Exp: junior");
     await expect(ghCard.locator(".geo-badge")).toHaveText("Geo: india_ok");
 
     // Assert source filter select contains new sources (greenhouse, lever, ashby, hn)
