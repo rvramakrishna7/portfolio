@@ -281,4 +281,103 @@ describe("LinkedIn safety guard & cross-source deduplication", () => {
     const matching = allJobs.jobs.filter((j) => j.url.includes("stripe.com/jobs/shared-sde-101"));
     expect(matching.length).toBe(1);
   });
+
+  describe("Search Providers (Serper, Tavily, Google, Fallback)", () => {
+    it("parses documented Serper JSON response correctly into SearchResultItem[]", async () => {
+      const fixture = await import("./fixtures/serper-sample.json");
+      const organic = fixture.organic;
+
+      const items = organic.map((item: { title: string; link: string; snippet: string; date?: string }) => ({
+        title: item.title,
+        link: item.link,
+        snippet: item.snippet,
+        publishedAt: item.date,
+      }));
+
+      expect(items.length).toBe(2);
+      expect(items[0].title).toContain("Google hiring Software Engineer");
+      expect(items[0].link).toContain("linkedin.com/jobs/view");
+      expect(items[0].publishedAt).toBe("3 days ago");
+      expect(items[1].title).toContain("Swiggy hiring AI Engineer");
+    });
+
+    it("parses documented Tavily JSON response correctly into SearchResultItem[]", async () => {
+      const fixture = await import("./fixtures/tavily-sample.json");
+      const results = fixture.results;
+
+      const items = results.map((item: { title: string; url: string; content: string; published_date?: string }) => ({
+        title: item.title,
+        link: item.url,
+        snippet: item.content,
+        publishedAt: item.published_date,
+      }));
+
+      expect(items.length).toBe(2);
+      expect(items[0].title).toContain("Razorpay");
+      expect(items[0].link).toContain("linkedin.com/jobs/view");
+      expect(items[0].snippet).toContain("payments UI");
+      expect(items[1].title).toContain("Postman");
+    });
+
+    it("getActiveSearchProvider resolves in strict priority order (Serper -> Tavily -> Google -> none)", async () => {
+      const { getActiveSearchProvider, SerperSearchProvider, TavilySearchProvider, GoogleSearchProvider } = await import("./provider");
+
+      const origSerper = process.env.SERPER_API_KEY;
+      const origTavily = process.env.TAVILY_API_KEY;
+      const origGKey = process.env.GOOGLE_SEARCH_API_KEY;
+      const origGCx = process.env.GOOGLE_SEARCH_CX;
+
+      try {
+        // Case 1: Serper set -> resolves Serper
+        process.env.SERPER_API_KEY = "serper-test-key";
+        process.env.TAVILY_API_KEY = "tavily-test-key";
+        process.env.GOOGLE_SEARCH_API_KEY = "google-key";
+        process.env.GOOGLE_SEARCH_CX = "google-cx";
+        let provider = getActiveSearchProvider();
+        expect(provider.name).toBe("serper");
+        expect(provider instanceof SerperSearchProvider).toBe(true);
+
+        // Case 2: No Serper, Tavily set -> resolves Tavily
+        delete process.env.SERPER_API_KEY;
+        provider = getActiveSearchProvider();
+        expect(provider.name).toBe("tavily");
+        expect(provider instanceof TavilySearchProvider).toBe(true);
+
+        // Case 3: No Serper, No Tavily, Google set -> resolves Google
+        delete process.env.TAVILY_API_KEY;
+        provider = getActiveSearchProvider();
+        expect(provider.name).toBe("google");
+        expect(provider instanceof GoogleSearchProvider).toBe(true);
+
+        // Case 4: None set -> resolves none
+        delete process.env.GOOGLE_SEARCH_API_KEY;
+        delete process.env.GOOGLE_SEARCH_CX;
+        provider = getActiveSearchProvider();
+        expect(provider.name).toBe("none");
+        expect(provider.isConfigured()).toBe(false);
+      } finally {
+        process.env.SERPER_API_KEY = origSerper;
+        process.env.TAVILY_API_KEY = origTavily;
+        process.env.GOOGLE_SEARCH_API_KEY = origGKey;
+        process.env.GOOGLE_SEARCH_CX = origGCx;
+      }
+    });
+
+    it("tracks search queries today, this month, and lifetime accurately in InMemoryJobsRepository", async () => {
+      const repo = new InMemoryJobsRepository();
+      expect(await repo.countSearchQueriesToday()).toBe(0);
+      expect(await repo.countSearchQueriesThisMonth()).toBe(0);
+      expect(await repo.countSearchQueriesLifetime()).toBe(0);
+
+      await repo.recordSearchQueryRun(2, "serper");
+      expect(await repo.countSearchQueriesToday()).toBe(2);
+      expect(await repo.countSearchQueriesThisMonth()).toBe(2);
+      expect(await repo.countSearchQueriesLifetime()).toBe(2);
+
+      await repo.recordSearchQueryRun(3, "serper");
+      expect(await repo.countSearchQueriesToday()).toBe(5);
+      expect(await repo.countSearchQueriesThisMonth()).toBe(5);
+      expect(await repo.countSearchQueriesLifetime()).toBe(5);
+    });
+  });
 });

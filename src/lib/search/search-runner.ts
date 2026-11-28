@@ -1,5 +1,5 @@
 import { JobsRepository } from "../jobs/repository";
-import { SearchProvider, GoogleSearchProvider } from "./provider";
+import { SearchProvider, getActiveSearchProvider } from "./provider";
 import { getRotatedSearchQueries } from "./queries";
 import { parseSearchResult } from "./parse-result";
 import { InboundCandidate, processAndIngestInboundCandidates } from "../inbound/parse";
@@ -35,8 +35,10 @@ export interface SearchRunResult {
  */
 export async function runDailyJobSearch(opts: SearchRunOptions): Promise<SearchRunResult> {
   const repo = opts.repo;
-  const provider = opts.provider || new GoogleSearchProvider();
-  const dailyQuota = opts.dailyQuota ?? 20;
+  const provider = opts.provider || getActiveSearchProvider();
+  const configuredQuota = Number(process.env.SEARCH_DAILY_QUOTA);
+  const defaultQuota = !isNaN(configuredQuota) && configuredQuota > 0 ? Math.min(80, Math.max(1, configuredQuota)) : 20;
+  const dailyQuota = opts.dailyQuota ?? defaultQuota;
   const queryLimit = opts.queryLimit ?? 5;
   const dateRestrictDays = opts.dateRestrictDays ?? 7;
   const deadline = Date.now() + (opts.budgetMs ?? 40000);
@@ -76,7 +78,7 @@ export async function runDailyJobSearch(opts: SearchRunOptions): Promise<SearchR
         throttler: opts.throttler,
       });
       result.queriesRun++;
-      await repo.recordSearchQueryRun(1);
+      await repo.recordSearchQueryRun(1, provider.name);
 
       for (const item of items) {
         result.totalResults++;

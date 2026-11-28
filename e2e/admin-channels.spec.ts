@@ -55,5 +55,11 @@ test.describe("Admin Settings - Telegram Channels", () => {
 
     // Verify it is removed
     await expect(newItem).not.toBeVisible();
+
+    // Web Search Discovery card should display active provider and usage
+    const searchCard = page.locator('[data-testid="search-discovery-card"]');
+    await expect(searchCard).toBeVisible();
+    await expect(searchCard.locator(".admin-connection-badge").first()).toContainText("Provider:");
+    await expect(searchCard.locator(".admin-connection-badge").nth(1)).toContainText("queries today");
   });
 });

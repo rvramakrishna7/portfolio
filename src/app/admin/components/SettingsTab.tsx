@@ -32,7 +32,14 @@ interface SettingsTabProps {
   handleAddChannel: () => void;
   handleToggleChannel: (id: string, current: boolean) => void;
   handleDeleteChannel: (id: string) => void;
-  searchUsageToday: { countToday: number; dailyQuota: number } | null;
+  searchUsageToday: {
+    countToday: number;
+    dailyQuota: number;
+    providerName?: string;
+    creditsLeft?: number | null;
+    allowanceType?: "lifetime" | "monthly" | "none";
+    totalAllowance?: number | null;
+  } | null;
   isSearchingWeb: boolean;
   searchFeedback: string | null;
   handleRunWebSearch: () => void;
@@ -372,9 +379,19 @@ export function SettingsTab({
           <div className="admin-connection-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
               <h3 className="admin-connection-title" style={{ margin: "0 0 4px 0" }}>Web Search Discovery</h3>
-              <span className="admin-connection-badge ready">
-                {searchUsageToday ? `${searchUsageToday.countToday}/${searchUsageToday.dailyQuota} queries today` : "Active"}
-              </span>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+                <span className={`admin-connection-badge ${searchUsageToday?.providerName && searchUsageToday.providerName !== "none" ? "ready" : "pending"}`}>
+                  Provider: {searchUsageToday?.providerName ? searchUsageToday.providerName.toUpperCase() : "CHECKING"}
+                </span>
+                <span className="admin-connection-badge ready">
+                  {searchUsageToday ? `${searchUsageToday.countToday}/${searchUsageToday.dailyQuota} queries today` : "Active"}
+                </span>
+                {searchUsageToday?.creditsLeft !== null && searchUsageToday?.creditsLeft !== undefined && (
+                  <span className="admin-connection-badge ready">
+                    {searchUsageToday.creditsLeft} {searchUsageToday.allowanceType === "monthly" ? "monthly credits left" : "lifetime credits left"}
+                  </span>
+                )}
+              </div>
             </div>
             <button
               type="button"

@@ -1,8 +1,20 @@
 # Status: Portfolio site
 
-Current step: J-FIX (Offline test resilience, per-host network throttling, nav cleanup, and component modularity) completed and verified.
+Current step: J-SEARCH2 (Replaced Google Search provider with Serper as primary, Tavily as monthly fallback, lifetime/monthly query counters, and Settings display) completed and verified.
 Locked decisions: see `docs/decision-log.md` (DEC-001 to DEC-016).
 Done since last update:
+- Search provider upgrade (`J-SEARCH2`):
+  - Discovered and verified Google Custom Search JSON API deprecation (closed to new signups since Jan 20, 2026).
+  - Implemented `SerperSearchProvider` (`serper.dev`) as primary search provider (2,500 queries one-time free allowance, no credit card required, native Google search operator support including `site:linkedin.com/jobs/view ...`).
+  - Implemented `TavilySearchProvider` (`tavily.com`) as secondary fallback provider (1,000 queries/month free allowance, no credit card required, domain filtering via `include_domains`).
+  - Retained `GoogleSearchProvider` with deprecated notice.
+  - Implemented provider resolution via `getActiveSearchProvider()` in priority order: `SERPER_API_KEY` -> `TAVILY_API_KEY` -> `GOOGLE_SEARCH_API_KEY` + `GOOGLE_SEARCH_CX` -> none.
+  - Added query counters across `InMemoryJobsRepository` and `NeonJobsRepository`: `countSearchQueriesToday()`, `countSearchQueriesThisMonth()`, `countSearchQueriesLifetime()`, and `recordSearchQueryRun(count, provider)`.
+  - Added migration `012_search_queries.sql` creating `search_query_events` table for persistent database tracking.
+  - Set default daily search query quota to 20 queries/day (configurable up to 80 via `SEARCH_DAILY_QUOTA`), ensuring Serper's 2,500 credits last over 125 days.
+  - Updated Settings tab to display active provider badge (`Provider: SERPER / TAVILY`), daily queries count (`X/20 queries today`), and remaining credits (`X lifetime/monthly credits left`).
+  - Added documented fixture-based parsing tests in `src/lib/search/search.test.ts` for Serper and Tavily without live network dependency.
+  - Verified 100% offline test execution (`node --require ./scripts/block-network.cjs ./node_modules/vitest/vitest.mjs run`, 57 files, 493 tests pass).
 - Review items fix (`J-FIX`):
   - FIX 1 (Offline Tests): All 57 test files (489 unit/integration tests) pass 100% offline without network or DNS access. Implemented `scripts/block-network.cjs` to verify. Added custom `dnsLookupFn` parameter through channel import and telegram fetching callers.
   - FIX 2 (Rate Limiting & Throttling): Built `src/lib/net/throttle.ts` (`HostThrottler`, `globalThrottler`, injectable clock/sleep, test-friendly default). Integrated into `telegram-channel.ts` (`t.me`), `devpost.ts`, `devfolio.ts`, and `GoogleSearchProvider`. Channels and hackathons now immediately fail without retry on HTTP 429/5xx errors. Capped telegram channel import runs to 60 total pages with rotating start channel.

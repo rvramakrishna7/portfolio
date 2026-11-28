@@ -17,7 +17,14 @@ export function useAdminSettings(activeTab: TabKey, onJobsRefresh?: () => void) 
   const [isImportingChannels, setIsImportingChannels] = useState(false);
   const [channelFeedback, setChannelFeedback] = useState<string | null>(null);
 
-  const [searchUsageToday, setSearchUsageToday] = useState<{ countToday: number; dailyQuota: number } | null>(null);
+  const [searchUsageToday, setSearchUsageToday] = useState<{
+    countToday: number;
+    dailyQuota: number;
+    providerName?: string;
+    creditsLeft?: number | null;
+    allowanceType?: "lifetime" | "monthly" | "none";
+    totalAllowance?: number | null;
+  } | null>(null);
   const [isSearchingWeb, setIsSearchingWeb] = useState(false);
   const [searchFeedback, setSearchFeedback] = useState<string | null>(null);
 
@@ -56,7 +63,14 @@ export function useAdminSettings(activeTab: TabKey, onJobsRefresh?: () => void) 
       const res = await fetch("/api/admin/search/discovery");
       if (res.ok) {
         const data = await res.json();
-        setSearchUsageToday({ countToday: data.countToday, dailyQuota: data.dailyQuota });
+        setSearchUsageToday({
+          countToday: data.countToday,
+          dailyQuota: data.dailyQuota,
+          providerName: data.providerName,
+          creditsLeft: data.creditsLeft,
+          allowanceType: data.allowanceType,
+          totalAllowance: data.totalAllowance,
+        });
       }
     } catch {
       // Ignore
@@ -88,7 +102,14 @@ export function useAdminSettings(activeTab: TabKey, onJobsRefresh?: () => void) 
           if (searchRes.ok) {
             const data = await searchRes.json();
             if (!ignore) {
-              setSearchUsageToday({ countToday: data.countToday, dailyQuota: data.dailyQuota });
+              setSearchUsageToday({
+                countToday: data.countToday,
+                dailyQuota: data.dailyQuota,
+                providerName: data.providerName,
+                creditsLeft: data.creditsLeft,
+                allowanceType: data.allowanceType,
+                totalAllowance: data.totalAllowance,
+              });
             }
           }
         } catch {

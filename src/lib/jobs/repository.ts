@@ -484,7 +484,9 @@ export interface JobsRepository {
   countGenerationsToday(): Promise<number>;
   countAnswersToday(): Promise<number>;
   countSearchQueriesToday(): Promise<number>;
-  recordSearchQueryRun(count?: number): Promise<void>;
+  countSearchQueriesThisMonth(): Promise<number>;
+  countSearchQueriesLifetime(): Promise<number>;
+  recordSearchQueryRun(count?: number, provider?: string): Promise<void>;
   getPipelineJobs(): Promise<PipelineJob[]>;
   recordVisit(code: string, isBot: boolean, country: string | null): Promise<void>;
   visitsForJob(jobId: string): Promise<{ count: number; lastVisitAt: string | null }>;
@@ -1701,7 +1703,7 @@ export class InMemoryJobsRepository implements JobsRepository {
     return todayJobIds.size;
   }
 
-  private searchQueryRuns: Array<{ date: string; count: number }> = [];
+  private searchQueryRuns: Array<{ date: string; count: number; provider: string }> = [];
 
   async countSearchQueriesToday(): Promise<number> {
     const today = new Date().toISOString().slice(0, 10);
@@ -1710,9 +1712,20 @@ export class InMemoryJobsRepository implements JobsRepository {
       .reduce((acc, curr) => acc + curr.count, 0);
   }
 
-  async recordSearchQueryRun(count = 1): Promise<void> {
+  async countSearchQueriesThisMonth(): Promise<number> {
+    const monthPrefix = new Date().toISOString().slice(0, 7);
+    return this.searchQueryRuns
+      .filter((r) => r.date.startsWith(monthPrefix))
+      .reduce((acc, curr) => acc + curr.count, 0);
+  }
+
+  async countSearchQueriesLifetime(): Promise<number> {
+    return this.searchQueryRuns.reduce((acc, curr) => acc + curr.count, 0);
+  }
+
+  async recordSearchQueryRun(count = 1, provider = "serper"): Promise<void> {
     const today = new Date().toISOString().slice(0, 10);
-    this.searchQueryRuns.push({ date: today, count });
+    this.searchQueryRuns.push({ date: today, count, provider });
   }
 
   async countAnswersToday(): Promise<number> {
@@ -3856,19 +3869,7 @@ export class NeonJobsRepository implements JobsRepository {
     }
   }
 
-  private searchQueryRuns: Array<{ date: string; count: number }> = [];
-
-  async countSearchQueriesToday(): Promise<number> {
-    const today = new Date().toISOString().slice(0, 10);
-    return this.searchQueryRuns
-      .filter((r) => r.date === today)
-      .reduce((acc, curr) => acc + curr.count, 0);
-  }
-
-  async recordSearchQueryRun(count = 1): Promise<void> {
-    const today = new Date().toISOString().slice(0, 10);
-    this.searchQueryRuns.push({ date: today, count });
-  }
+  private searchQueryRuns: Array<{ date: string; count: number; provider: string }> = [];
 
   async countAnswersToday(): Promise<number> {
     const sql = this.resolveSql();
@@ -3882,6 +3883,66 @@ export class NeonJobsRepository implements JobsRepository {
       return Number(rows[0]?.count || 0);
     } catch {
       return 0;
+    }
+  }
+
+  async countSearchQueriesToday(): Promise<number> {
+    const sql = this.resolveSql();
+    try {
+      const rows = (await sql`
+        SELECT COALESCE(SUM(count), 0)::int AS count
+        FROM search_query_events
+        WHERE created_at >= CURRENT_DATE
+      `) as Array<{ count?: number }>;
+      return Number(rows[0]?.count || 0);
+    } catch {
+      const today = new Date().toISOString().slice(0, 10);
+      return this.searchQueryRuns
+        .filter((r) => r.date === today)
+        .reduce((acc, curr) => acc + curr.count, 0);
+    }
+  }
+
+  async countSearchQueriesThisMonth(): Promise<number> {
+    const sql = this.resolveSql();
+    try {
+      const rows = (await sql`
+        SELECT COALESCE(SUM(count), 0)::int AS count
+        FROM search_query_events
+        WHERE created_at >= date_trunc('month', CURRENT_DATE)
+      `) as Array<{ count?: number }>;
+      return Number(rows[0]?.count || 0);
+    } catch {
+      const monthPrefix = new Date().toISOString().slice(0, 7);
+      return this.searchQueryRuns
+        .filter((r) => r.date.startsWith(monthPrefix))
+        .reduce((acc, curr) => acc + curr.count, 0);
+    }
+  }
+
+  async countSearchQueriesLifetime(): Promise<number> {
+    const sql = this.resolveSql();
+    try {
+      const rows = (await sql`
+        SELECT COALESCE(SUM(count), 0)::int AS count
+        FROM search_query_events
+      `) as Array<{ count?: number }>;
+      return Number(rows[0]?.count || 0);
+    } catch {
+      return this.searchQueryRuns.reduce((acc, curr) => acc + curr.count, 0);
+    }
+  }
+
+  async recordSearchQueryRun(count = 1, provider = "serper"): Promise<void> {
+    const sql = this.resolveSql();
+    try {
+      await sql`
+        INSERT INTO search_query_events (provider, count)
+        VALUES (${provider}, ${count})
+      `;
+    } catch {
+      const today = new Date().toISOString().slice(0, 10);
+      this.searchQueryRuns.push({ date: today, count, provider });
     }
   }
 

@@ -1,0 +1,25 @@
+{
+  "searchParameters": {
+    "q": "site:linkedin.com/jobs/view (\"full stack\" OR \"AI engineer\" OR \"software engineer\") fresher remote India",
+    "gl": "us",
+    "hl": "en",
+    "type": "search",
+    "num": 10
+  },
+  "organic": [
+    {
+      "title": "Google hiring Software Engineer, Early Career in Bengaluru, Karnataka, India | LinkedIn",
+      "link": "https://www.linkedin.com/jobs/view/google-sde-early-career-1234567890",
+      "snippet": "Posted 3 days ago. Bachelor degree in Computer Science or equivalent practical experience. Work on core Google services...",
+      "date": "3 days ago",
+      "position": 1
+    },
+    {
+      "title": "Swiggy hiring AI Engineer - Entry Level in Bangalore | LinkedIn",
+      "link": "https://www.linkedin.com/jobs/view/swiggy-ai-engineer-9876543210",
+      "snippet": "Swiggy is looking for an AI Engineer to join our food intelligence team. Knowledge of Python, LLM orchestration, and modern web architectures...",
+      "date": "1 day ago",
+      "position": 2
+    }
+  ]
+}

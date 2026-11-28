@@ -1,0 +1,26 @@
+{
+  "query": "Software Engineer fresher remote India",
+  "answer": null,
+  "images": [],
+  "results": [
+    {
+      "title": "Razorpay hiring Frontend Engineer, Entry Level in Bangalore | LinkedIn",
+      "url": "https://www.linkedin.com/jobs/view/razorpay-fe-junior-11223344",
+      "content": "Join Razorpay payments UI platform. Build resilient web apps in Next.js and TypeScript. 0-1 years of experience.",
+      "score": 0.88,
+      "published_date": "2026-11-20T10:00:00Z"
+    },
+    {
+      "title": "Postman hiring Backend Engineer in Remote India | LinkedIn",
+      "url": "https://www.linkedin.com/jobs/view/postman-backend-entry-55667788",
+      "content": "Postman API platform team is looking for backend engineers. Proficient in Node.js, distributed systems, and REST APIs.",
+      "score": 0.82,
+      "published_date": "2026-11-22T14:30:00Z"
+    }
+  ],
+  "response_time": "0.85",
+  "usage": {
+    "credits": 1
+  },
+  "request_id": "tavily-test-req-12345"
+}
