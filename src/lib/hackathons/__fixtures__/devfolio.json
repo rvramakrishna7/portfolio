@@ -1,0 +1,361 @@
+{
+  "result": [
+    {
+      "uuid": "2689d878c21e4cf1a61a50f5104587f0",
+      "cover_img": "https://assets.devfolio.co/hackathons/2689d878c21e4cf1a61a50f5104587f0/assets/cover/916.png",
+      "name": "Clash of Commits",
+      "slug": "clash-of-commits",
+      "starts_at": "2026-12-04T04:30:00.000Z",
+      "ends_at": "2026-12-05T12:30:00.000Z",
+      "city": "Chennai",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "location": "VIT Chennai, Kelambakkam - Vandalur Road, Chennai, Tamil Nadu, India",
+      "devfolio_official": null,
+      "is_online": false,
+      "hackathon_setting": {
+        "subdomain": "clash-of-commits",
+        "logo": "https://assets.devfolio.co/hackathons/2689d878c21e4cf1a61a50f5104587f0/assets/logo/768.png",
+        "primary_color": "#fcb900",
+        "review": false,
+        "site": null,
+        "reg_starts_at": "2026-11-04T18:30:00.000Z",
+        "reg_ends_at": "2026-11-29T18:29:00.000Z"
+      },
+      "themes": [
+        {
+          "name": "No Restrictions",
+          "uuid": "a15061e97ec148009d7e3993eafe047b",
+          "verified": true
+        }
+      ],
+      "edition": null,
+      "edition_name": null,
+      "hackathon_brand": null
+    },
+    {
+      "uuid": "cdf2af90c090403a9db2f0162a99b687",
+      "cover_img": "https://assets.devfolio.co/hackathons/cdf2af90c090403a9db2f0162a99b687/assets/cover/648.jpeg",
+      "name": "Founders' House Kolkata",
+      "slug": "founders-house-kolkata",
+      "starts_at": "2026-11-08T18:30:00.000Z",
+      "ends_at": "2026-11-29T18:30:00.000Z",
+      "city": null,
+      "state": null,
+      "country": null,
+      "location": null,
+      "devfolio_official": null,
+      "is_online": false,
+      "hackathon_setting": {
+        "subdomain": "founders-house-kolkata",
+        "logo": "https://assets.devfolio.co/hackathons/cdf2af90c090403a9db2f0162a99b687/assets/logo/968.jpeg",
+        "primary_color": "#abb8c3",
+        "review": true,
+        "site": "https://founders-house-neon.vercel.app",
+        "reg_starts_at": "2026-11-08T18:30:00.000Z",
+        "reg_ends_at": "2026-11-29T18:30:00.000Z"
+      },
+      "themes": [
+        {
+          "name": "No Restrictions",
+          "uuid": "a15061e97ec148009d7e3993eafe047b",
+          "verified": true
+        }
+      ],
+      "edition": null,
+      "edition_name": null,
+      "hackathon_brand": null
+    },
+    {
+      "uuid": "92cc2d2e2fb34353962958ed0258c2ab",
+      "cover_img": "https://assets.devfolio.co/hackathons/92cc2d2e2fb34353962958ed0258c2ab/assets/cover/497.png",
+      "name": "ABHYUDAYA 2026",
+      "slug": "abhyudaya",
+      "starts_at": "2026-12-05T03:30:00.000Z",
+      "ends_at": "2026-12-05T10:30:00.000Z",
+      "city": "Challakere Rural",
+      "state": "Karnataka",
+      "country": "India",
+      "location": "Govt Engineering College, Challakere Rural, Karnataka, India",
+      "devfolio_official": null,
+      "is_online": false,
+      "hackathon_setting": {
+        "subdomain": "abhyudaya",
+        "logo": "https://assets.devfolio.co/hackathons/92cc2d2e2fb34353962958ed0258c2ab/assets/logo/148.jpeg",
+        "primary_color": "#fcae1e",
+        "review": false,
+        "site": null,
+        "reg_starts_at": "2026-11-24T03:30:00.000Z",
+        "reg_ends_at": "2026-11-30T10:30:00.000Z"
+      },
+      "themes": [
+        {
+          "name": "No Restrictions",
+          "uuid": "a15061e97ec148009d7e3993eafe047b",
+          "verified": true
+        }
+      ],
+      "edition": null,
+      "edition_name": null,
+      "hackathon_brand": null
+    },
+    {
+      "uuid": "e800e7f7535945b59b3516a08424db39",
+      "cover_img": "https://assets.devfolio.co/hackathons/e800e7f7535945b59b3516a08424db39/assets/cover/840.png",
+      "name": "Health Hackathon 3.0",
+      "slug": "health-hackathon",
+      "starts_at": "2027-01-28T03:30:00.000Z",
+      "ends_at": "2027-01-29T10:30:00.000Z",
+      "city": "Kothri Kalan",
+      "state": "Madhya Pradesh",
+      "country": "India",
+      "location": "VIT Bhopal University, Indore - Bhopal Road, Kothri Kalan, Sehore, Madhya Pradesh, India",
+      "devfolio_official": null,
+      "is_online": false,
+      "hackathon_setting": {
+        "subdomain": "health-hackathon",
+        "logo": "https://assets.devfolio.co/hackathons/e800e7f7535945b59b3516a08424db39/assets/logo/201.png",
+        "primary_color": "#9900ef",
+        "review": false,
+        "site": null,
+        "reg_starts_at": "2026-10-29T18:30:00.000Z",
+        "reg_ends_at": "2026-11-30T18:29:00.000Z"
+      },
+      "themes": [
+        {
+          "name": "No Restrictions",
+          "uuid": "a15061e97ec148009d7e3993eafe047b",
+          "verified": true
+        }
+      ],
+      "edition": null,
+      "edition_name": null,
+      "hackathon_brand": null
+    },
+    {
+      "uuid": "4d73b335011e473e9b40c05d28d5c8dc",
+      "cover_img": "https://assets.devfolio.co/hackathons/4d73b335011e473e9b40c05d28d5c8dc/assets/cover/477.png",
+      "name": "UDAYA 2.O",
+      "slug": "udaya-2-o",
+      "starts_at": "2026-12-04T02:15:00.000Z",
+      "ends_at": "2026-12-04T14:15:00.000Z",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "country": "India",
+      "location": "Dayananda Sagar College of Engineering, 1st Stage, Kumaraswamy Layout, Bengaluru, Karnataka, India",
+      "devfolio_official": null,
+      "is_online": false,
+      "hackathon_setting": {
+        "subdomain": "udaya-2-o",
+        "logo": "https://assets.devfolio.co/hackathons/4d73b335011e473e9b40c05d28d5c8dc/assets/logo/152.jpeg",
+        "primary_color": "#ff6900",
+        "review": false,
+        "site": null,
+        "reg_starts_at": "2026-11-24T18:30:00.000Z",
+        "reg_ends_at": "2026-12-02T18:29:00.000Z"
+      },
+      "themes": [
+        {
+          "name": "Design",
+          "uuid": "6d18c73b2609447098e347382e471d44",
+          "verified": true
+        },
+        {
+          "name": "AI",
+          "uuid": "9d287d0c0870485a838efa02d5ecc06b",
+          "verified": true
+        }
+      ],
+      "edition": null,
+      "edition_name": null,
+      "hackathon_brand": null
+    },
+    {
+      "uuid": "0c74c99ebe4d4bc8b1b9972451f350ca",
+      "cover_img": "https://assets.devfolio.co/hackathons/0c74c99ebe4d4bc8b1b9972451f350ca/assets/cover/21.jpeg",
+      "name": "Hack For Tomorrow 2026",
+      "slug": "hft2026",
+      "starts_at": "2027-01-02T04:30:00.000Z",
+      "ends_at": "2027-01-03T04:30:00.000Z",
+      "city": "Ernakulam",
+      "state": "Keralam",
+      "country": "India",
+      "location": "Government Model Engineering College, Model Engineering College Road, Karimakkad, Thrikkakara, Edappally, Ernakulam, Kochi, Keralam, India",
+      "devfolio_official": null,
+      "is_online": false,
+      "hackathon_setting": {
+        "subdomain": "hft2026",
+        "logo": "https://assets.devfolio.co/hackathons/0c74c99ebe4d4bc8b1b9972451f350ca/assets/logo/469.jpeg",
+        "primary_color": "#c71d6e",
+        "review": false,
+        "site": "https://hft.excelmec.org/",
+        "reg_starts_at": "2026-10-12T04:30:00.000Z",
+        "reg_ends_at": "2026-12-05T18:29:00.000Z"
+      },
+      "themes": [
+        {
+          "name": "No Restrictions",
+          "uuid": "a15061e97ec148009d7e3993eafe047b",
+          "verified": true
+        }
+      ],
+      "edition": null,
+      "edition_name": null,
+      "hackathon_brand": null
+    },
+    {
+      "uuid": "65d42f71b14f4e4b810d3eac1e14ac5a",
+      "cover_img": "https://assets.devfolio.co/hackathons/65d42f71b14f4e4b810d3eac1e14ac5a/assets/cover/703.png",
+      "name": "promptwaves",
+      "slug": "promptwaves",
+      "starts_at": "2026-12-09T12:30:00.000Z",
+      "ends_at": "2026-12-10T14:30:00.000Z",
+      "city": null,
+      "state": null,
+      "country": null,
+      "location": null,
+      "devfolio_official": null,
+      "is_online": true,
+      "hackathon_setting": {
+        "subdomain": "promptwaves",
+        "logo": "https://assets.devfolio.co/hackathons/65d42f71b14f4e4b810d3eac1e14ac5a/assets/logo/516.png",
+        "primary_color": "#000000",
+        "review": false,
+        "site": null,
+        "reg_starts_at": "2026-11-21T18:30:00.000Z",
+        "reg_ends_at": "2026-12-08T18:29:00.000Z"
+      },
+      "themes": [
+        {
+          "name": "No Restrictions",
+          "uuid": "a15061e97ec148009d7e3993eafe047b",
+          "verified": true
+        }
+      ],
+      "edition": null,
+      "edition_name": null,
+      "hackathon_brand": null
+    },
+    {
+      "uuid": "cf5fb5645ec44de88ee455be936825da",
+      "cover_img": "https://assets.devfolio.co/hackathons/cf5fb5645ec44de88ee455be936825da/assets/cover/807.png",
+      "name": "ETHChiangmai & Longevity Hackathon 2026",
+      "slug": "chiangmai",
+      "starts_at": "2026-12-26T01:00:00.000Z",
+      "ends_at": "2026-12-27T01:00:00.000Z",
+      "city": null,
+      "state": "Chang Wat Chiang Mai",
+      "country": "Thailand",
+      "location": "4Seas Nimman Coliving Coworking Space Nimmana Haeminda Road Lane 15 Nimmanhaemin Suthep, Mueang Chiang Mai District, Chiang Mai, Thailand",
+      "devfolio_official": null,
+      "is_online": false,
+      "hackathon_setting": {
+        "subdomain": "chiangmai",
+        "logo": "https://assets.devfolio.co/hackathons/cf5fb5645ec44de88ee455be936825da/assets/logo/744.png",
+        "primary_color": "#8ed1fc",
+        "review": false,
+        "site": "https://ethchiangmai.com/",
+        "reg_starts_at": "2026-11-11T13:00:00.000Z",
+        "reg_ends_at": "2026-12-09T17:00:00.000Z"
+      },
+      "themes": [
+        {
+          "name": "Blockchain",
+          "uuid": "106931c0a88e4e4893333524fe66ef5d",
+          "verified": true
+        },
+        {
+          "name": "AI",
+          "uuid": "9d287d0c0870485a838efa02d5ecc06b",
+          "verified": true
+        },
+        {
+          "name": "HealthTech",
+          "uuid": "75d24005cd344ddba77d53051adc4f2f",
+          "verified": true
+        }
+      ],
+      "edition": null,
+      "edition_name": null,
+      "hackathon_brand": null
+    },
+    {
+      "uuid": "50e23a48e3964f43878279a3bf81339d",
+      "cover_img": "https://assets.devfolio.co/hackathons/50e23a48e3964f43878279a3bf81339d/assets/cover/599.png",
+      "name": "haxfinity",
+      "slug": "haxfinity",
+      "starts_at": "2027-01-03T05:00:00.000Z",
+      "ends_at": "2027-01-04T05:00:00.000Z",
+      "city": "Myladi",
+      "state": "Kerala",
+      "country": "India",
+      "location": "Amal College of Advanced Studies, Nilambur, Myladi, Eranhimangad, Kerala, India",
+      "devfolio_official": null,
+      "is_online": false,
+      "hackathon_setting": {
+        "subdomain": "haxfinity",
+        "logo": "https://assets.devfolio.co/hackathons/50e23a48e3964f43878279a3bf81339d/assets/logo/67.jpeg",
+        "primary_color": "#00d084",
+        "review": false,
+        "site": null,
+        "reg_starts_at": "2026-08-14T18:29:00.000Z",
+        "reg_ends_at": "2026-12-10T18:29:00.000Z"
+      },
+      "themes": [
+        {
+          "name": "FinTech",
+          "uuid": "10f3c52e650b4229a2dc2edcebff20db",
+          "verified": true
+        },
+        {
+          "name": "AI",
+          "uuid": "9d287d0c0870485a838efa02d5ecc06b",
+          "verified": true
+        },
+        {
+          "name": "HealthTech",
+          "uuid": "75d24005cd344ddba77d53051adc4f2f",
+          "verified": true
+        }
+      ],
+      "edition": null,
+      "edition_name": null,
+      "hackathon_brand": null
+    },
+    {
+      "uuid": "c84b90d65eff4ae083366fc1cc549e81",
+      "cover_img": "https://assets.devfolio.co/hackathons/c84b90d65eff4ae083366fc1cc549e81/assets/cover/40.jpeg",
+      "name": "hackodisha-6.0",
+      "slug": "hackodisha-6a",
+      "starts_at": "2026-12-11T16:30:00.000Z",
+      "ends_at": "2026-12-13T06:30:00.000Z",
+      "city": null,
+      "state": null,
+      "country": null,
+      "location": null,
+      "devfolio_official": null,
+      "is_online": true,
+      "hackathon_setting": {
+        "subdomain": "hackodisha-6a",
+        "logo": "https://assets.devfolio.co/hackathons/c84b90d65eff4ae083366fc1cc549e81/assets/logo/565.png",
+        "primary_color": "#00d084",
+        "review": false,
+        "site": "https://www.hackodisha.dev/",
+        "reg_starts_at": "2026-09-08T18:30:00.000Z",
+        "reg_ends_at": "2026-12-10T18:29:00.000Z"
+      },
+      "themes": [
+        {
+          "name": "No Restrictions",
+          "uuid": "a15061e97ec148009d7e3993eafe047b",
+          "verified": true
+        }
+      ],
+      "edition": null,
+      "edition_name": null,
+      "hackathon_brand": null
+    }
+  ],
+  "count": 2064,
+  "pages": 207
+}

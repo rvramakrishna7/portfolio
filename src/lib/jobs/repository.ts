@@ -366,6 +366,67 @@ export interface ChannelRunStats {
   error?: string | null;
 }
 
+export interface StoredHackathon {
+  id: string;
+  source: string;
+  external_id: string;
+  title: string;
+  organizer: string | null;
+  url: string;
+  mode: "online" | "in_person" | "hybrid" | "unknown";
+  location: string | null;
+  fee_inr: number | null;
+  fee_known: boolean;
+  prize_text: string | null;
+  prize_cash_inr: number | null;
+  has_cash: boolean;
+  has_gadget: boolean;
+  has_job: boolean;
+  certificate_only: boolean;
+  deadline: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  india_ok: boolean;
+  qualifies: boolean;
+  reject_reason: string | null;
+  why: string[];
+  status: "new" | "interested" | "registered" | "skipped" | "done";
+  raw?: Record<string, unknown> | null;
+  first_seen_at: string;
+  updated_at: string;
+}
+
+export interface UpsertHackathonInput {
+  source: string;
+  externalId: string;
+  title: string;
+  organizer?: string | null;
+  url: string;
+  mode?: "online" | "in_person" | "hybrid" | "unknown";
+  location?: string | null;
+  feeInr?: number | null;
+  feeKnown?: boolean;
+  prizeText?: string | null;
+  prizeCashInr?: number | null;
+  hasCash?: boolean;
+  hasGadget?: boolean;
+  hasJob?: boolean;
+  certificateOnly?: boolean;
+  deadline?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  indiaOk?: boolean;
+  qualifies?: boolean;
+  rejectReason?: string | null;
+  why?: string[];
+  raw?: Record<string, unknown> | null;
+}
+
+export interface ListHackathonsOptions {
+  tab?: "qualified" | "unsure" | "saved" | "all";
+  includeExpired?: boolean;
+}
+
 export interface JobsRepository {
   setJobDescription?(id: string, description: string): Promise<boolean>;
   listJobsToJudge?(limit: number): Promise<JobToJudge[]>;
@@ -445,6 +506,9 @@ export interface JobsRepository {
   setChannelEnabled(id: string, enabled: boolean): Promise<void>;
   removeChannel(id: string): Promise<void>;
   recordChannelRun(id: string, stats: ChannelRunStats): Promise<void>;
+  upsertHackathon(input: UpsertHackathonInput): Promise<{ hackathon: StoredHackathon; isNew: boolean }>;
+  listHackathons(opts?: ListHackathonsOptions): Promise<StoredHackathon[]>;
+  setHackathonStatus(id: string, status: "new" | "interested" | "registered" | "skipped" | "done"): Promise<boolean>;
 }
 
 // Helper to determine whether a job matches a specific hidden reason filter
@@ -1814,6 +1878,106 @@ export class InMemoryJobsRepository implements JobsRepository {
       chan.last_run_at = new Date().toISOString();
       chan.last_error = stats.error ?? null;
     }
+  }
+
+  private hackathons = new Map<string, StoredHackathon>();
+
+  async upsertHackathon(input: UpsertHackathonInput): Promise<{ hackathon: StoredHackathon; isNew: boolean }> {
+    const key = `${input.source}:${input.externalId}`;
+    const existing = this.hackathons.get(key);
+    const now = new Date().toISOString();
+
+    if (existing) {
+      existing.title = input.title;
+      existing.organizer = input.organizer ?? existing.organizer;
+      existing.url = input.url;
+      existing.mode = input.mode ?? existing.mode;
+      existing.location = input.location ?? existing.location;
+      existing.fee_inr = input.feeInr ?? existing.fee_inr;
+      existing.fee_known = input.feeKnown ?? existing.fee_known;
+      existing.prize_text = input.prizeText ?? existing.prize_text;
+      existing.prize_cash_inr = input.prizeCashInr ?? existing.prize_cash_inr;
+      existing.has_cash = input.hasCash ?? existing.has_cash;
+      existing.has_gadget = input.hasGadget ?? existing.has_gadget;
+      existing.has_job = input.hasJob ?? existing.has_job;
+      existing.certificate_only = input.certificateOnly ?? existing.certificate_only;
+      existing.deadline = input.deadline ?? existing.deadline;
+      existing.starts_at = input.startsAt ?? existing.starts_at;
+      existing.ends_at = input.endsAt ?? existing.ends_at;
+      existing.india_ok = input.indiaOk ?? existing.india_ok;
+      existing.qualifies = input.qualifies ?? existing.qualifies;
+      existing.reject_reason = input.rejectReason ?? existing.reject_reason;
+      existing.why = input.why ?? existing.why;
+      existing.raw = input.raw ?? existing.raw;
+      existing.updated_at = now;
+      return { hackathon: { ...existing }, isNew: false };
+    }
+
+    const created: StoredHackathon = {
+      id: `hack-${this.hackathons.size + 1}`,
+      source: input.source,
+      external_id: input.externalId,
+      title: input.title,
+      organizer: input.organizer ?? null,
+      url: input.url,
+      mode: input.mode ?? "unknown",
+      location: input.location ?? null,
+      fee_inr: input.feeInr ?? null,
+      fee_known: input.feeKnown ?? false,
+      prize_text: input.prizeText ?? null,
+      prize_cash_inr: input.prizeCashInr ?? null,
+      has_cash: input.hasCash ?? false,
+      has_gadget: input.hasGadget ?? false,
+      has_job: input.hasJob ?? false,
+      certificate_only: input.certificateOnly ?? false,
+      deadline: input.deadline ?? null,
+      starts_at: input.startsAt ?? null,
+      ends_at: input.endsAt ?? null,
+      india_ok: input.indiaOk ?? false,
+      qualifies: input.qualifies ?? false,
+      reject_reason: input.rejectReason ?? null,
+      why: input.why ?? [],
+      status: "new",
+      raw: input.raw ?? null,
+      first_seen_at: now,
+      updated_at: now,
+    };
+    this.hackathons.set(key, created);
+    return { hackathon: { ...created }, isNew: true };
+  }
+
+  async listHackathons(opts?: ListHackathonsOptions): Promise<StoredHackathon[]> {
+    const tab = opts?.tab || "qualified";
+    const includeExpired = opts?.includeExpired ?? false;
+    const now = Date.now();
+
+    return Array.from(this.hackathons.values())
+      .filter((h) => {
+        if (!includeExpired && h.deadline) {
+          const dTime = new Date(h.deadline).getTime();
+          if (!isNaN(dTime) && dTime < now) return false;
+        }
+        if (tab === "qualified") return h.qualifies && h.status !== "skipped";
+        if (tab === "unsure") return !h.qualifies && h.status !== "skipped";
+        if (tab === "saved") return h.status === "interested" || h.status === "registered";
+        return true;
+      })
+      .sort((a, b) => {
+        if (!a.deadline) return 1;
+        if (!b.deadline) return -1;
+        return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+      });
+  }
+
+  async setHackathonStatus(id: string, status: "new" | "interested" | "registered" | "skipped" | "done"): Promise<boolean> {
+    for (const h of this.hackathons.values()) {
+      if (h.id === id) {
+        h.status = status;
+        h.updated_at = new Date().toISOString();
+        return true;
+      }
+    }
+    return false;
   }
 }
 
@@ -4016,6 +4180,206 @@ export class NeonJobsRepository implements JobsRepository {
         last_error = ${lastErr}
       WHERE id = ${id}::uuid
     `;
+  }
+
+  async upsertHackathon(input: UpsertHackathonInput): Promise<{ hackathon: StoredHackathon; isNew: boolean }> {
+    const sql = this.resolveSql();
+    const rows = (await sql`
+      INSERT INTO hackathons (
+        source, external_id, title, organizer, url, mode, location,
+        fee_inr, fee_known, prize_text, prize_cash_inr, has_cash, has_gadget, has_job,
+        certificate_only, deadline, starts_at, ends_at, india_ok, qualifies, reject_reason, why, raw
+      ) VALUES (
+        ${input.source},
+        ${input.externalId},
+        ${input.title},
+        ${input.organizer ?? null},
+        ${input.url},
+        ${input.mode ?? "unknown"},
+        ${input.location ?? null},
+        ${input.feeInr ?? null},
+        ${input.feeKnown ?? false},
+        ${input.prizeText ?? null},
+        ${input.prizeCashInr ?? null},
+        ${input.hasCash ?? false},
+        ${input.hasGadget ?? false},
+        ${input.hasJob ?? false},
+        ${input.certificateOnly ?? false},
+        ${input.deadline ? new Date(input.deadline) : null},
+        ${input.startsAt ? new Date(input.startsAt) : null},
+        ${input.endsAt ? new Date(input.endsAt) : null},
+        ${input.indiaOk ?? false},
+        ${input.qualifies ?? false},
+        ${input.rejectReason ?? null},
+        ${JSON.stringify(input.why || [])}::jsonb,
+        ${input.raw ? JSON.stringify(input.raw) : null}::jsonb
+      )
+      ON CONFLICT (source, external_id) DO UPDATE SET
+        title = EXCLUDED.title,
+        organizer = COALESCE(EXCLUDED.organizer, hackathons.organizer),
+        url = EXCLUDED.url,
+        mode = COALESCE(EXCLUDED.mode, hackathons.mode),
+        location = COALESCE(EXCLUDED.location, hackathons.location),
+        fee_inr = COALESCE(EXCLUDED.fee_inr, hackathons.fee_inr),
+        fee_known = EXCLUDED.fee_known,
+        prize_text = COALESCE(EXCLUDED.prize_text, hackathons.prize_text),
+        prize_cash_inr = COALESCE(EXCLUDED.prize_cash_inr, hackathons.prize_cash_inr),
+        has_cash = EXCLUDED.has_cash,
+        has_gadget = EXCLUDED.has_gadget,
+        has_job = EXCLUDED.has_job,
+        certificate_only = EXCLUDED.certificate_only,
+        deadline = COALESCE(EXCLUDED.deadline, hackathons.deadline),
+        starts_at = COALESCE(EXCLUDED.starts_at, hackathons.starts_at),
+        ends_at = COALESCE(EXCLUDED.ends_at, hackathons.ends_at),
+        india_ok = EXCLUDED.india_ok,
+        qualifies = EXCLUDED.qualifies,
+        reject_reason = EXCLUDED.reject_reason,
+        why = EXCLUDED.why,
+        raw = COALESCE(EXCLUDED.raw, hackathons.raw),
+        updated_at = NOW()
+      RETURNING *, (xmax = 0) AS is_new
+    `) as Record<string, unknown>[];
+
+    const row = rows[0];
+    const isNew = Boolean(row?.is_new);
+    const hackathon: StoredHackathon = {
+      id: String(row.id),
+      source: String(row.source),
+      external_id: String(row.external_id),
+      title: String(row.title),
+      organizer: row.organizer ? String(row.organizer) : null,
+      url: String(row.url),
+      mode: (row.mode as StoredHackathon["mode"]) || "unknown",
+      location: row.location ? String(row.location) : null,
+      fee_inr: row.fee_inr !== null ? Number(row.fee_inr) : null,
+      fee_known: Boolean(row.fee_known),
+      prize_text: row.prize_text ? String(row.prize_text) : null,
+      prize_cash_inr: row.prize_cash_inr !== null ? Number(row.prize_cash_inr) : null,
+      has_cash: Boolean(row.has_cash),
+      has_gadget: Boolean(row.has_gadget),
+      has_job: Boolean(row.has_job),
+      certificate_only: Boolean(row.certificate_only),
+      deadline: row.deadline ? new Date(String(row.deadline)).toISOString() : null,
+      starts_at: row.starts_at ? new Date(String(row.starts_at)).toISOString() : null,
+      ends_at: row.ends_at ? new Date(String(row.ends_at)).toISOString() : null,
+      india_ok: Boolean(row.india_ok),
+      qualifies: Boolean(row.qualifies),
+      reject_reason: row.reject_reason ? String(row.reject_reason) : null,
+      why: Array.isArray(row.why) ? (row.why as string[]) : typeof row.why === "string" ? JSON.parse(row.why) : [],
+      status: (row.status as StoredHackathon["status"]) || "new",
+      raw: (row.raw as Record<string, unknown> | null) || null,
+      first_seen_at: row.first_seen_at ? new Date(String(row.first_seen_at)).toISOString() : new Date().toISOString(),
+      updated_at: row.updated_at ? new Date(String(row.updated_at)).toISOString() : new Date().toISOString(),
+    };
+
+    return { hackathon, isNew };
+  }
+
+  async listHackathons(opts?: ListHackathonsOptions): Promise<StoredHackathon[]> {
+    const sql = this.resolveSql();
+    const tab = opts?.tab || "qualified";
+    const includeExpired = opts?.includeExpired ?? false;
+
+    let rows: Record<string, unknown>[];
+    try {
+      if (tab === "qualified") {
+        rows = (includeExpired
+          ? await sql`
+              SELECT * FROM hackathons
+              WHERE qualifies = true AND status != 'skipped'
+              ORDER BY deadline ASC NULLS LAST
+            `
+          : await sql`
+              SELECT * FROM hackathons
+              WHERE qualifies = true AND status != 'skipped'
+                AND (deadline IS NULL OR deadline >= NOW())
+              ORDER BY deadline ASC NULLS LAST
+            `) as Record<string, unknown>[];
+      } else if (tab === "unsure") {
+        rows = (includeExpired
+          ? await sql`
+              SELECT * FROM hackathons
+              WHERE qualifies = false AND status != 'skipped'
+              ORDER BY deadline ASC NULLS LAST
+            `
+          : await sql`
+              SELECT * FROM hackathons
+              WHERE qualifies = false AND status != 'skipped'
+                AND (deadline IS NULL OR deadline >= NOW())
+              ORDER BY deadline ASC NULLS LAST
+            `) as Record<string, unknown>[];
+      } else if (tab === "saved") {
+        rows = (includeExpired
+          ? await sql`
+              SELECT * FROM hackathons
+              WHERE status IN ('interested', 'registered')
+              ORDER BY deadline ASC NULLS LAST
+            `
+          : await sql`
+              SELECT * FROM hackathons
+              WHERE status IN ('interested', 'registered')
+                AND (deadline IS NULL OR deadline >= NOW())
+              ORDER BY deadline ASC NULLS LAST
+            `) as Record<string, unknown>[];
+      } else {
+        rows = (includeExpired
+          ? await sql`
+              SELECT * FROM hackathons
+              ORDER BY deadline ASC NULLS LAST
+            `
+          : await sql`
+              SELECT * FROM hackathons
+              WHERE deadline IS NULL OR deadline >= NOW()
+              ORDER BY deadline ASC NULLS LAST
+            `) as Record<string, unknown>[];
+      }
+
+      return rows.map((r) => ({
+        id: String(r.id),
+        source: String(r.source),
+        external_id: String(r.external_id),
+        title: String(r.title),
+        organizer: r.organizer ? String(r.organizer) : null,
+        url: String(r.url),
+        mode: (r.mode as StoredHackathon["mode"]) || "unknown",
+        location: r.location ? String(r.location) : null,
+        fee_inr: r.fee_inr !== null ? Number(r.fee_inr) : null,
+        fee_known: Boolean(r.fee_known),
+        prize_text: r.prize_text ? String(r.prize_text) : null,
+        prize_cash_inr: r.prize_cash_inr !== null ? Number(r.prize_cash_inr) : null,
+        has_cash: Boolean(r.has_cash),
+        has_gadget: Boolean(r.has_gadget),
+        has_job: Boolean(r.has_job),
+        certificate_only: Boolean(r.certificate_only),
+        deadline: r.deadline ? new Date(String(r.deadline)).toISOString() : null,
+        starts_at: r.starts_at ? new Date(String(r.starts_at)).toISOString() : null,
+        ends_at: r.ends_at ? new Date(String(r.ends_at)).toISOString() : null,
+        india_ok: Boolean(r.india_ok),
+        qualifies: Boolean(r.qualifies),
+        reject_reason: r.reject_reason ? String(r.reject_reason) : null,
+        why: Array.isArray(r.why) ? (r.why as string[]) : typeof r.why === "string" ? JSON.parse(r.why) : [],
+        status: (r.status as StoredHackathon["status"]) || "new",
+        raw: (r.raw as Record<string, unknown> | null) || null,
+        first_seen_at: r.first_seen_at ? new Date(String(r.first_seen_at)).toISOString() : new Date().toISOString(),
+        updated_at: r.updated_at ? new Date(String(r.updated_at)).toISOString() : new Date().toISOString(),
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  async setHackathonStatus(id: string, status: "new" | "interested" | "registered" | "skipped" | "done"): Promise<boolean> {
+    const sql = this.resolveSql();
+    try {
+      await sql`
+        UPDATE hackathons
+        SET status = ${status}, updated_at = NOW()
+        WHERE id = ${id}::uuid
+      `;
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 

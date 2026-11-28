@@ -4,6 +4,7 @@ import { getJobsRepository } from "../../../../lib/jobs/repository";
 import { safeCompare } from "../../../../lib/admin/safe-compare";
 import { importChannels } from "../../../../lib/inbound/channel-import";
 import { runDailyJobSearch } from "../../../../lib/search/search-runner";
+import { importHackathons } from "../../../../lib/hackathons/import";
 
 export const dynamic = "force-dynamic";
 
@@ -115,11 +116,18 @@ export async function POST(req: NextRequest) {
     } catch {
       // Tolerate web search failure
     }
-    const summary = `Imported ${chanRes.totalNew} new from ${chanRes.channels.length} channels. Hidden: ${chanRes.totalHiddenExperience} experience, ${chanRes.totalHiddenBatch} batch. Scam flagged: ${chanRes.totalFlagged}. Web search: ${searchAdded} new.`;
+    let hackathonsFound = 0;
+    try {
+      const hackRes = await importHackathons({ repo, budgetMs: 10000 });
+      hackathonsFound = hackRes.qualified;
+    } catch {
+      // Tolerate hackathon import failure
+    }
+    const summary = `Imported ${chanRes.totalNew} new from ${chanRes.channels.length} channels. Hidden: ${chanRes.totalHiddenExperience} experience, ${chanRes.totalHiddenBatch} batch. Scam flagged: ${chanRes.totalFlagged}. Web search: ${searchAdded} new. Hackathons: ${hackathonsFound} qualified.`;
     if (botToken && chatId) {
       await sendTelegramReply(botToken, chatId, summary);
     }
-    return NextResponse.json({ ok: true, command: "run_search", result: chanRes, searchAdded }, { headers: NOINDEX_HEADERS });
+    return NextResponse.json({ ok: true, command: "run_search", result: chanRes, searchAdded, hackathonsFound }, { headers: NOINDEX_HEADERS });
   }
 
   if (!text) {

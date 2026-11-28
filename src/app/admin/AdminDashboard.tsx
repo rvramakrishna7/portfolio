@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import ContactFinder from "./ContactFinder";
 import AnswerStudio from "./AnswerStudio";
+import HackathonsPanel from "./HackathonsPanel";
 import { readableDescription, shortLinkLabel, isThinDescription } from "../../lib/jobs/description-text";
 import { buildEmailParts, type EmailMode } from "@/lib/outreach/email-format";
 import {
@@ -29,7 +30,7 @@ interface StatItem {
   hint: string;
 }
 
-type TabKey = "jobs" | "pipeline" | "messages" | "answers" | "visits" | "settings";
+type TabKey = "jobs" | "pipeline" | "messages" | "answers" | "hackathons" | "visits" | "settings";
 type ViewFilter = "shortlist" | "maybe" | "inbox" | "hidden" | "all";
 
 interface TabConfig {
@@ -68,6 +69,13 @@ const TABS: TabConfig[] = [
     description: "Paste a job description and questions, get human-sounding answers",
     emptyHeading: "No answers yet",
     emptyText: "Paste a job description and your questions to get answers.",
+  },
+  {
+    key: "hackathons",
+    label: "Hackathons",
+    description: "High-value hackathons with cash, gadget, or job opportunities",
+    emptyHeading: "No hackathons found",
+    emptyText: "Scan open hackathons across Devpost, Devfolio, and Telegram.",
   },
   {
     key: "visits",
@@ -3109,6 +3117,7 @@ export function AdminDashboard() {
             )}
 
             {activeTab === "answers" && <AnswerStudio />}
+            {activeTab === "hackathons" && <HackathonsPanel />}
 
             {activeTab === "visits" && (
               <div className="admin-visits-section" aria-label="Privacy-preserving visits">

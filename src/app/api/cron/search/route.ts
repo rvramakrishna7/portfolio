@@ -5,6 +5,7 @@ import { safeCompare } from "@/lib/admin/safe-compare";
 import { checkRepliesAndAlert } from "@/lib/inbound/reply-detect";
 import { importChannels } from "@/lib/inbound/channel-import";
 import { runDailyJobSearch } from "@/lib/search/search-runner";
+import { importHackathons } from "@/lib/hackathons/import";
 
 export const maxDuration = 60;
 
@@ -99,6 +100,20 @@ export async function GET(req: Request) {
       }
     }
 
+    // Import hackathons if budget permits
+    let hackathonsQualified = 0;
+    if (Date.now() - startTime < maxExecutionMs) {
+      try {
+        const hackRes = await importHackathons({
+          repo,
+          budgetMs: Math.max(1000, maxExecutionMs - (Date.now() - startTime)),
+        });
+        hackathonsQualified = hackRes.qualified;
+      } catch {
+        // Silently tolerate hackathons import error in cron search
+      }
+    }
+
     return NextResponse.json({
       success: true,
       runId,
@@ -109,6 +124,7 @@ export async function GET(req: Request) {
       repliesChecked,
       channelsImported,
       searchAdded,
+      hackathonsQualified,
     });
   } catch (err: unknown) {
     return NextResponse.json(
