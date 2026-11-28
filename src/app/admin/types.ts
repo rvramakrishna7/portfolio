@@ -27,7 +27,7 @@ export interface StatItem {
   hint: string;
 }
 
-export type TabKey = "jobs" | "pipeline" | "messages" | "answers" | "hackathons" | "visits" | "settings";
+export type TabKey = "today" | "jobs" | "outreach" | "hackathons" | "settings" | "answers" | "pipeline" | "messages" | "visits";
 export type ViewFilter = "shortlist" | "maybe" | "inbox" | "hidden" | "all";
 
 export interface TabConfig {
@@ -38,13 +38,56 @@ export interface TabConfig {
   emptyText: string;
 }
 
+export const NAV_ITEMS = [
+  { key: "today", label: "Today", icon: "today" },
+  { key: "jobs", label: "Jobs", icon: "jobs" },
+  { key: "outreach", label: "Outreach", icon: "outreach" },
+  { key: "hackathons", label: "Hackathons", icon: "hackathons" },
+  { key: "settings", label: "Settings", icon: "settings" },
+] as const;
+
 export const TABS: TabConfig[] = [
+  {
+    key: "today",
+    label: "Today",
+    description: "Daily actions and overview",
+    emptyHeading: "All clear today",
+    emptyText: "No pending items requiring review.",
+  },
   {
     key: "jobs",
     label: "Jobs",
     description: "Curated tech leads and matches",
     emptyHeading: "No jobs found",
-    emptyText: "Click 'Run search now' above to ingest active listings from RemoteOK, Jobicy, Arbeitnow, and WeWorkRemotely.",
+    emptyText: "Click 'Run search now' above to ingest active listings.",
+  },
+  {
+    key: "outreach",
+    label: "Outreach",
+    description: "Stepped outreach and response tracking",
+    emptyHeading: "No outreach in flight",
+    emptyText: "Move shortlisted jobs to outreach to generate correspondence.",
+  },
+  {
+    key: "hackathons",
+    label: "Hackathons",
+    description: "High-value hackathons with cash, gadget, or job opportunities",
+    emptyHeading: "No hackathons found",
+    emptyText: "Scan open hackathons across Devpost, Devfolio, and Telegram.",
+  },
+  {
+    key: "settings",
+    label: "Settings",
+    description: "Channels, discovery queries, and connections",
+    emptyHeading: "System settings ready",
+    emptyText: "Manage public channels and search discovery.",
+  },
+  {
+    key: "answers",
+    label: "Answers",
+    description: "Paste a job description and questions, get human-sounding answers",
+    emptyHeading: "No answers yet",
+    emptyText: "Paste a job description and your questions to get answers.",
   },
   {
     key: "pipeline",
@@ -61,32 +104,11 @@ export const TABS: TabConfig[] = [
     emptyText: "Owner-approved email drafts and correspondence logs will be managed here.",
   },
   {
-    key: "answers",
-    label: "Answers",
-    description: "Paste a job description and questions, get human-sounding answers",
-    emptyHeading: "No answers yet",
-    emptyText: "Paste a job description and your questions to get answers.",
-  },
-  {
-    key: "hackathons",
-    label: "Hackathons",
-    description: "High-value hackathons with cash, gadget, or job opportunities",
-    emptyHeading: "No hackathons found",
-    emptyText: "Scan open hackathons across Devpost, Devfolio, and Telegram.",
-  },
-  {
     key: "visits",
     label: "Visits",
     description: "Privacy-preserving referral analytics",
     emptyHeading: "No visits recorded",
     emptyText: "Visits with referral tags and device types will show here with zero cookies or tracking.",
-  },
-  {
-    key: "settings",
-    label: "Settings",
-    description: "Database and system configurations",
-    emptyHeading: "System settings ready",
-    emptyText: "Database connection status, secret rotation, and email preferences will be configured here.",
   },
 ];
 

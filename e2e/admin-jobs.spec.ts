@@ -113,6 +113,9 @@ test.describe("Admin Jobs Engine (J2)", () => {
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.locator(".admin-brand h1")).toHaveText("Ramakrishna Job Desk");
 
+    // Navigate to Jobs tab if not already on it
+    await page.click('button.admin-tab-btn:has-text("Jobs")');
+
     // Assert tab counts show numbers (e.g. "Shortlist (5)")
     const shortlistTabBtn = page.locator('button.filter-btn:has-text("Shortlist")');
     await expect(shortlistTabBtn).toHaveText(/Shortlist \(\d+\)/);
@@ -212,9 +215,11 @@ test.describe("Admin Jobs Engine (J2)", () => {
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin$/);
 
-    // Click 'Shortlist' on the first job
-    const firstJob = page.locator(".admin-job-card").first();
-    const shortlistBtn = firstJob.locator('button:has-text("Shortlist")');
+    // Navigate to Jobs tab
+    await page.click('button.admin-tab-btn:has-text("Jobs")');
+
+    // Click 'Shortlist' on the selected job in the detail panel or card
+    const shortlistBtn = page.locator('.admin-detail-actions button:has-text("Shortlist")');
     await shortlistBtn.click();
     await page.waitForTimeout(300);
 
@@ -309,6 +314,9 @@ test.describe("Admin Jobs Engine (J2)", () => {
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin$/);
 
+    // Navigate to Jobs tab
+    await page.click('button.admin-tab-btn:has-text("Jobs")');
+
     // Assert Inbox tab button exists and shows count
     const inboxTabBtn = page.locator('button.filter-btn:has-text("Inbox")');
     await expect(inboxTabBtn).toBeVisible();
@@ -318,18 +326,23 @@ test.describe("Admin Jobs Engine (J2)", () => {
     await inboxTabBtn.click();
     await page.waitForTimeout(300);
 
-    // Assert job card appears with title, source tag, apply link and contact link
+    // Assert job card appears with title, source tag
     const bmwCard = page.locator('.admin-job-card:has-text("Software Engineers (6 months - 1yr )")');
     await expect(bmwCard).toBeVisible();
     await expect(bmwCard.locator(".admin-job-company")).toHaveText("BMW");
     await expect(bmwCard.locator(".admin-job-source-tag")).toContainText("pasted");
 
-    // Check Apply and Contact links
-    const applyLink = bmwCard.locator('a:has-text("Apply ↗")');
+    // Select the card to display detail pane
+    await bmwCard.click();
+    await page.waitForTimeout(200);
+
+    // Check Apply and Contact links in detail pane
+    const detailPane = page.locator('[data-testid="job-detail-panel"]');
+    const applyLink = detailPane.locator('a:has-text("Apply ↗")');
     await expect(applyLink).toBeVisible();
     await expect(applyLink).toHaveAttribute("href", /forms\.cloud\.microsoft/);
 
-    const contactLink = bmwCard.locator('a:has-text("Contact ↗")');
+    const contactLink = detailPane.locator('a:has-text("Contact ↗")');
     await expect(contactLink).toBeVisible();
     await expect(contactLink).toHaveAttribute("href", /example\.com\/in\/recruiter/);
   });
@@ -360,6 +373,9 @@ test.describe("Admin Jobs Engine (J2)", () => {
 
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin$/);
+
+    // Navigate to Jobs tab
+    await page.click('button.admin-tab-btn:has-text("Jobs")');
 
     // Switch to Hidden tab
     const hiddenTabBtn = page.locator('button.filter-btn:has-text("Hidden")');

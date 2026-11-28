@@ -159,6 +159,9 @@ test.describe("Admin Outreach Drafts Review Queue (Bundle B1)", () => {
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin$/);
 
+    // Navigate to Jobs tab
+    await page.locator('.admin-tab-btn:has-text("Jobs")').click();
+
     // 2. Click "Draft outreach" on a job card
     const draftOutreachBtn = page.locator(".admin-draft-outreach-btn").first();
     await expect(draftOutreachBtn).toBeVisible();
@@ -485,6 +488,9 @@ test.describe("Admin Outreach Drafts Review Queue (Bundle B1)", () => {
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin$/);
 
+    // Navigate to Jobs tab
+    await page.locator('.admin-tab-btn:has-text("Jobs")').click();
+
     // 2. Click "Answer a question" on job card
     const answerBtn = page.locator(".admin-answer-question-btn").first();
     await expect(answerBtn).toBeVisible();
@@ -696,6 +702,9 @@ test.describe("Admin Outreach Drafts Review Queue (Bundle B1)", () => {
     // 1. Visit admin page
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin$/);
+
+    // Navigate to Jobs tab
+    await page.locator('.admin-tab-btn:has-text("Jobs")').click();
 
     // 2. Click "Draft outreach" on a job card
     const draftOutreachBtn = page.locator(".admin-draft-outreach-btn").first();

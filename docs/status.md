@@ -1,8 +1,17 @@
 # Status: Portfolio site
 
-Current step: Tracked links, visits logging, reply detection and alerts completed and merged into `main`. Ready for migration and push.
+Current step: J-UI-2 (Calm redesign of Job Desk: Today, Jobs two-pane with keyboard shortcuts, Outreach 4-step stepper, Hackathons restyle, Settings) completed and verified.
 Locked decisions: see `docs/decision-log.md` (DEC-001 to DEC-016).
 Done since last update:
+- Calm redesign of Job Desk (`J-UI-2`):
+  - Created `src/app/admin/components/icons.tsx` containing 12 crisp SVG icons (`today`, `jobs`, `outreach`, `hackathons`, `settings`, `search`, `check`, `close`, `external`, `copy`, `chevron-down`, `chevron-right`) with strict boolean focusable and aria attributes.
+  - Implemented `TodayView` (`src/app/admin/components/TodayView.tsx`): calm single status sentence (`X new jobs to review. Y replies to read. Z follow ups due.`), 3 primary cards ("Review new jobs", "Replies and bounces to check", "Follow ups due"), closing hackathons strip (up to 3 closing hackathons or calm fallback), and sync status footer.
+  - Implemented `JobsView` (`src/app/admin/components/JobsView.tsx`): desktop two-pane layout (scrollable job list on left, persistent detail pane on right) with responsive single-column mobile view; max 3 chips per row; keyboard shortcuts (ArrowUp/Down for navigation, S for shortlist, X for skip); inline application answer generator panel with presets.
+  - Implemented `OutreachView` (`src/app/admin/components/OutreachView.tsx`): 4-step vertical stepper (Contact -> Draft -> Send -> Reply) with collapsed summary lines for completed steps, plus toggle switch to Outreach Review Queue.
+  - Updated `AdminHeader` and `MobileNav` (`src/app/admin/components/AdminHeader.tsx`): "Job Desk" brand title, desktop navigation with badge notifications, accessible aliases for legacy tabs, and mobile bottom navigation bar.
+  - Designed flat CSS tokens and layouts in `src/styles/globals.css` with zero gradients, zero blurs, and strict `prefers-reduced-motion` compliance.
+  - Added `e2e/admin-ui2.spec.ts` testing Today view, Jobs two-pane selection & keyboard shortcuts, Outreach stepper, prefers-reduced-motion, WCAG AA axe accessibility across 375px and 1440px in light and dark modes, and captured responsive screenshots across 5 viewports (375, 768, 1024, 1280, 1440 px) saved in `docs/screens/j-ui/`. All 6 tests PASS.
+  - Verified regression suite across `e2e/admin-jobs.spec.ts`, `e2e/admin-drafts.spec.ts`, `e2e/admin-channels.spec.ts`, `e2e/admin-hackathons.spec.ts` (all 22 tests PASS).
 - Tracked links, visits logging, reply detection, and Telegram alerts (`feat/b3c-bundle`):
   - Migration 008_tracking.sql: plain SQL (IF NOT EXISTS everywhere, zero `$$` tokens) adding `track_code TEXT UNIQUE` to `outreach_drafts`, `is_bot BOOLEAN` and `country TEXT` to `visits`, and creating `reply_events` table (id, job_id, draft_id nullable, match_kind exact/possible, subject_snippet max 120 chars, message_id TEXT UNIQUE, received_at, alerted_at nullable) with indexes.
   - Data layer in `src/lib/jobs/repository.ts`: implemented `generateTrackCode()`, `recordVisit(code, isBot, country)`, `visitsForJob(jobId)`, `recordReplyEvent(event)` (idempotent on `message_id`), `listUnalertedReplies()`, `markReplyAlerted(id)`, `replyEventsForJob(jobId)`, `getDraftByTrackCode(code)`, and `listVisitsWithDrafts()`. Parity unit tests added across `InMemoryJobsRepository` and `NeonJobsRepository` in `src/lib/jobs/classify.test.ts`.

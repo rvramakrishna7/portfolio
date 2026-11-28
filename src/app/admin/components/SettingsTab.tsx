@@ -74,6 +74,9 @@ export function SettingsTab({
 }: SettingsTabProps) {
   return (
     <div className="admin-connections-section" aria-label="Connections settings">
+      <div className="admin-panel-header sr-only">
+        <h2>Settings</h2>
+      </div>
       <div className="admin-connections-grid">
         {/* LinkedIn */}
         <div className="admin-connection-card">

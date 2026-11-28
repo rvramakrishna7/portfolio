@@ -9,7 +9,7 @@ import { useAdminVisits } from "./hooks/useAdminVisits";
 
 export function useAdminData() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabKey>("jobs");
+  const [activeTab, setActiveTab] = useState<TabKey>("today");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const fetchJobsRef = useRef<() => void>(() => {});
 
