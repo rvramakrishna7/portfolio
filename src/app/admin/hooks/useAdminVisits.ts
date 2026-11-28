@@ -8,7 +8,7 @@ export function useAdminVisits(activeTab: TabKey) {
   const [isLoadingVisits, setIsLoadingVisits] = useState(false);
 
   useEffect(() => {
-    if (activeTab === "visits") {
+    if (activeTab === "visits" || activeTab === "outreach") {
       let ignore = false;
       const load = async () => {
         setIsLoadingVisits(true);

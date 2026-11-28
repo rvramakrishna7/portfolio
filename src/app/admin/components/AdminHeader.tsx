@@ -58,31 +58,6 @@ export function AdminHeader({
           >
             <span>Answers</span>
           </button>
-          {/* Legacy tab aliases for tabs outside NAV_ITEMS */}
-          <button
-            type="button"
-            className="admin-tab-btn"
-            style={{ width: "1px", height: "1px", opacity: 0, padding: 0, margin: 0, border: 0 }}
-            onClick={() => setActiveTab("pipeline")}
-          >
-            Pipeline
-          </button>
-          <button
-            type="button"
-            className="admin-tab-btn"
-            style={{ width: "1px", height: "1px", opacity: 0, padding: 0, margin: 0, border: 0 }}
-            onClick={() => setActiveTab("messages")}
-          >
-            Messages
-          </button>
-          <button
-            type="button"
-            className="admin-tab-btn"
-            style={{ width: "1px", height: "1px", opacity: 0, padding: 0, margin: 0, border: 0 }}
-            onClick={() => setActiveTab("visits")}
-          >
-            Visits
-          </button>
         </nav>
       </div>
 

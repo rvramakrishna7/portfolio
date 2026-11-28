@@ -67,7 +67,7 @@ export function useAdminDrafts(
   }, []);
 
   useEffect(() => {
-    if (activeTab === "messages") {
+    if (activeTab === "messages" || activeTab === "outreach") {
       let ignore = false;
       const load = async () => {
         try {

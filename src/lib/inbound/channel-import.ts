@@ -27,9 +27,11 @@ export interface ImportChannelsOptions {
   budgetMs?: number;
   deadline?: number;
   fetchFn?: typeof fetch;
+  dnsLookupFn?: (hostname: string) => Promise<Array<{ address: string; family: number }>>;
   provider?: LlmProvider;
   maxAiCalls?: number;
   maxThinFetches?: number;
+  totalPageCap?: number;
 }
 
 export interface ImportChannelsResult {
@@ -109,8 +111,11 @@ export async function importChannels(
   let totalHiddenExperience = 0;
   let totalHiddenBatch = 0;
 
+  const totalPageCap = options.totalPageCap ?? 60;
+  let totalPagesFetched = 0;
+
   for (const channel of sortedChannels) {
-    if (Date.now() >= deadline) {
+    if (Date.now() >= deadline || totalPagesFetched >= totalPageCap) {
       break;
     }
 
@@ -132,14 +137,19 @@ export async function importChannels(
 
     // Calculate remaining budget for this channel
     const channelDeadline = Math.min(deadline, Date.now() + 15000);
+    const channelMaxPages = Math.min(15, totalPageCap - totalPagesFetched);
 
     const fetchRes = await fetchNewChannelPosts(channel.username, {
       sinceId: channel.last_message_id,
       maxAgeDays: 10,
-      maxPages: 15,
+      maxPages: channelMaxPages,
       deadline: channelDeadline,
       fetchFn,
+      dnsLookupFn: options.dnsLookupFn,
     });
+
+    totalPagesFetched += fetchRes.pagesFetched;
+    stats.pages = fetchRes.pagesFetched;
 
     if (fetchRes.error) {
       stats.error = fetchRes.error;
@@ -219,7 +229,10 @@ export async function importChannels(
         if (isThin && isNonLinkedIn && thinFetchesDone < maxThinFetches) {
           thinFetchesDone++;
           try {
-            const descRes = await fetchDescriptionFromUrl(cand.url, { fetchFn });
+            const descRes = await fetchDescriptionFromUrl(cand.url, {
+              fetchFn,
+              dnsLookupFn: options.dnsLookupFn,
+            });
             if (descRes.ok && descRes.text) {
               cand.description = descRes.text;
             }

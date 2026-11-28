@@ -155,6 +155,8 @@ export function AdminDashboard() {
             handleRegenerateAnswer={draftsHook.handleRegenerateAnswer}
             isGeneratingAnswer={draftsHook.isGeneratingAnswer}
             handleUseContact={jobsHook.handleUseContact}
+            isLoadingVisits={visitsHook.isLoadingVisits}
+            visitsList={visitsHook.visitsList}
           />
         )}
 

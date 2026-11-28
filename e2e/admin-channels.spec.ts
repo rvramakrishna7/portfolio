@@ -30,7 +30,7 @@ test.describe("Admin Settings - Telegram Channels", () => {
     await expect(page.locator(".admin-brand h1")).toHaveText("Ramakrishna Job Desk");
 
     // Click Settings tab
-    await page.locator('.admin-tab-btn:has-text("Settings")').click();
+    await page.locator('.admin-desktop-nav button.admin-nav-settings').click();
     await expect(page.locator(".admin-panel-header h2")).toHaveText("Settings");
 
     // Channels card should be visible

@@ -29,7 +29,7 @@ test.describe("Admin Hackathons Panel", () => {
     await expect(page).toHaveURL(/\/admin$/);
 
     // Switch to Hackathons tab
-    const hackTab = page.locator('.admin-tab-btn:has-text("Hackathons")');
+    const hackTab = page.locator('.admin-desktop-nav button.admin-nav-hackathons');
     await expect(hackTab).toBeVisible();
     await hackTab.click();
 

@@ -1,3 +1,5 @@
+import { HostThrottler, globalThrottler } from "../net/throttle";
+
 export interface SearchResultItem {
   title: string;
   link: string;
@@ -5,9 +7,15 @@ export interface SearchResultItem {
   publishedAt?: string;
 }
 
+export interface SearchOptions {
+  dateRestrictDays?: number;
+  deadline?: number;
+  throttler?: HostThrottler;
+}
+
 export interface SearchProvider {
   name: string;
-  search(query: string, opts?: { dateRestrictDays?: number }): Promise<SearchResultItem[]>;
+  search(query: string, opts?: SearchOptions): Promise<SearchResultItem[]>;
 }
 
 export class GoogleSearchProvider implements SearchProvider {
@@ -24,8 +32,14 @@ export class GoogleSearchProvider implements SearchProvider {
     return Boolean(this.apiKey && this.cx);
   }
 
-  async search(query: string, opts?: { dateRestrictDays?: number }): Promise<SearchResultItem[]> {
+  async search(query: string, opts?: SearchOptions): Promise<SearchResultItem[]> {
     if (!this.isConfigured()) {
+      return [];
+    }
+
+    const throttler = opts?.throttler || globalThrottler;
+    const canProceed = await throttler.throttle("www.googleapis.com", { deadline: opts?.deadline });
+    if (!canProceed) {
       return [];
     }
 

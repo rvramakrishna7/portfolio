@@ -1,8 +1,13 @@
 # Status: Portfolio site
 
-Current step: J-UI-2 (Calm redesign of Job Desk: Today, Jobs two-pane with keyboard shortcuts, Outreach 4-step stepper, Hackathons restyle, Settings) completed and verified.
+Current step: J-FIX (Offline test resilience, per-host network throttling, nav cleanup, and component modularity) completed and verified.
 Locked decisions: see `docs/decision-log.md` (DEC-001 to DEC-016).
 Done since last update:
+- Review items fix (`J-FIX`):
+  - FIX 1 (Offline Tests): All 57 test files (489 unit/integration tests) pass 100% offline without network or DNS access. Implemented `scripts/block-network.cjs` to verify. Added custom `dnsLookupFn` parameter through channel import and telegram fetching callers.
+  - FIX 2 (Rate Limiting & Throttling): Built `src/lib/net/throttle.ts` (`HostThrottler`, `globalThrottler`, injectable clock/sleep, test-friendly default). Integrated into `telegram-channel.ts` (`t.me`), `devpost.ts`, `devfolio.ts`, and `GoogleSearchProvider`. Channels and hackathons now immediately fail without retry on HTTP 429/5xx errors. Capped telegram channel import runs to 60 total pages with rotating start channel.
+  - FIX 3 (Navigation Cleanups): Removed 1px opacity 0 hidden legacy navigation buttons from `AdminHeader.tsx`. Integrated "Pipeline Stepper", "Review Queue", and "Link Visits" cleanly into `OutreachView.tsx` with a 3-way toggle. Updated tests and verified that no focusable element in the admin shell has opacity 0 or size under 4px, and WCAG AA axe accessibility passes with 0 violations.
+  - FIX 4 (Evidence & Polishing): Split `JobsView.tsx` into modular sub-components: `JobsToolbar.tsx` (244 lines), `JobsList.tsx` (77 lines), and `JobDetailPanel.tsx` (348 lines), ensuring all files in `src/app/admin/components` are clean and maintainable. Added `jobs-1280-before.png` and `jobs-1280-after.png` into `docs/screens/j-ui/`. Verified `check:flat`, `check:copy`, `check:numbers`, `typecheck`, and all E2E specs.
 - Calm redesign of Job Desk (`J-UI-2`):
   - Created `src/app/admin/components/icons.tsx` containing 12 crisp SVG icons (`today`, `jobs`, `outreach`, `hackathons`, `settings`, `search`, `check`, `close`, `external`, `copy`, `chevron-down`, `chevron-right`) with strict boolean focusable and aria attributes.
   - Implemented `TodayView` (`src/app/admin/components/TodayView.tsx`): calm single status sentence (`X new jobs to review. Y replies to read. Z follow ups due.`), 3 primary cards ("Review new jobs", "Replies and bounces to check", "Follow ups due"), closing hackathons strip (up to 3 closing hackathons or calm fallback), and sync status footer.

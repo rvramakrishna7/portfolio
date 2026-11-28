@@ -48,4 +48,48 @@ describe("Hackathon Source Adapters with Fixtures", () => {
     expect(first.url).toContain("devfolio.co");
     expect(first.isFree).toBe(true);
   });
+
+  it("handles Devpost HTTP 429 and HTTP 503 without crashing or retrying", async () => {
+    let callCount = 0;
+    const fakeFetch429: typeof fetch = async () => {
+      callCount++;
+      return new Response("Too Many Requests", { status: 429 });
+    };
+    const res429 = await fetchDevpostHackathons({ fetchFn: fakeFetch429 });
+    expect(callCount).toBe(1);
+    expect(res429.error).toContain("429");
+    expect(res429.items).toEqual([]);
+
+    callCount = 0;
+    const fakeFetch503: typeof fetch = async () => {
+      callCount++;
+      return new Response("Service Unavailable", { status: 503 });
+    };
+    const res503 = await fetchDevpostHackathons({ fetchFn: fakeFetch503 });
+    expect(callCount).toBe(1);
+    expect(res503.error).toContain("503");
+    expect(res503.items).toEqual([]);
+  });
+
+  it("handles Devfolio HTTP 429 and HTTP 503 without crashing or retrying", async () => {
+    let callCount = 0;
+    const fakeFetch429: typeof fetch = async () => {
+      callCount++;
+      return new Response("Too Many Requests", { status: 429 });
+    };
+    const res429 = await fetchDevfolioHackathons({ fetchFn: fakeFetch429 });
+    expect(callCount).toBe(1);
+    expect(res429.error).toContain("429");
+    expect(res429.items).toEqual([]);
+
+    callCount = 0;
+    const fakeFetch503: typeof fetch = async () => {
+      callCount++;
+      return new Response("Service Unavailable", { status: 503 });
+    };
+    const res503 = await fetchDevfolioHackathons({ fetchFn: fakeFetch503 });
+    expect(callCount).toBe(1);
+    expect(res503.error).toContain("503");
+    expect(res503.items).toEqual([]);
+  });
 });

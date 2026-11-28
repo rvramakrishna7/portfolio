@@ -8,12 +8,15 @@ import {
 import { hasOpenPossibleReply } from "../lib/helpers";
 import ContactFinder from "../ContactFinder";
 import { DraftCard } from "./DraftCard";
+import { VisitsTab, VisitItem } from "./VisitsTab";
 
 interface OutreachViewProps {
   pipelineJobs: PipelineJob[];
   drafts: OutreachDraft[];
   isLoadingPipeline?: boolean;
   pipelineError?: string | null;
+  isLoadingVisits?: boolean;
+  visitsList?: VisitItem[];
   isCheckingReplies: boolean;
   replyCheckToast: string | null;
   handleCheckRepliesNow: () => void;
@@ -99,9 +102,11 @@ export function OutreachView({
   handleRegenerateAnswer,
   isGeneratingAnswer,
   handleUseContact,
+  isLoadingVisits = false,
+  visitsList = [],
 }: OutreachViewProps) {
   const [activeStepJobId, setActiveStepJobId] = useState<Record<string, number>>({});
-  const [viewMode, setViewMode] = useState<"stepper" | "reviewQueue">("stepper");
+  const [viewMode, setViewMode] = useState<"stepper" | "reviewQueue" | "visits">("stepper");
 
   return (
     <div className="admin-outreach-view" data-testid="outreach-view">
@@ -121,6 +126,13 @@ export function OutreachView({
             onClick={() => setViewMode("reviewQueue")}
           >
             Review Queue ({draftCounts.all})
+          </button>
+          <button
+            type="button"
+            className={`admin-segment-btn${viewMode === "visits" ? " active" : ""}`}
+            onClick={() => setViewMode("visits")}
+          >
+            Link Visits ({visitsList?.length ?? 0})
           </button>
         </div>
 
@@ -177,7 +189,12 @@ export function OutreachView({
 
       {/* STEPPER VIEW */}
       {viewMode === "stepper" && (
-        <div className="admin-stepper-container" data-testid="stepper-container">
+        <div className="admin-stepper-container admin-pipeline-section" data-testid="stepper-container">
+          <div className="admin-notice-banner" style={{ marginBottom: "16px" }}>
+            <p style={{ margin: 0 }}>
+              Track applications and replies here. Use Check replies now after you send outreach.
+            </p>
+          </div>
           {isLoadingPipeline ? (
             <div className="admin-loading-indicator"><p>Loading outreach pipeline...</p></div>
           ) : pipelineJobs.length === 0 ? (
@@ -197,8 +214,25 @@ export function OutreachView({
                 const defaultStep = isReplied ? 3 : isSent ? 3 : hasApprovedDraft ? 2 : jobDrafts.length > 0 ? 1 : 0;
                 const activeStep = activeStepJobId[p.id] !== undefined ? activeStepJobId[p.id] : defaultStep;
 
+                const formattedChannels =
+                  p.channels && p.channels.length > 0
+                    ? p.channels
+                        .map((c) =>
+                          c === "email"
+                            ? "Email"
+                            : c === "linkedin_note"
+                            ? "LinkedIn note"
+                            : c === "linkedin_dm"
+                            ? "LinkedIn DM"
+                            : c === "application_answer"
+                            ? "Application answer"
+                            : c
+                        )
+                        .join(" + ")
+                    : "";
+
                 return (
-                  <article key={p.id} className="admin-stepper-card" data-pipeline-id={p.id}>
+                  <article key={p.id} className="admin-stepper-card admin-pipeline-card" data-pipeline-id={p.id}>
                     <div className="admin-stepper-card-header">
                       <div>
                         <span className="admin-stepper-company">{p.company}</span>
@@ -207,6 +241,13 @@ export function OutreachView({
                             {p.title} ↗
                           </a>
                         </h3>
+                        <div className="admin-pipeline-meta">
+                          {formattedChannels && <span>Channels: {formattedChannels}</span>}
+                          {p.daysSinceSent !== undefined && <span>{formattedChannels ? " · " : ""}{p.daysSinceSent}d since sent</span>}
+                          {p.visitCount !== undefined && (
+                            <span> · Visited {p.visitCount} time{p.visitCount === 1 ? "" : "s"}</span>
+                          )}
+                        </div>
                       </div>
                       <div className="admin-stepper-badge-group">
                         <span className={`badge-status ${p.status}`}>{p.status}</span>
@@ -215,6 +256,26 @@ export function OutreachView({
                         )}
                       </div>
                     </div>
+
+                    {hasOpenPossibleReply(p) && (
+                      <div className="badge-possible-reply" style={{ margin: "8px 0", display: "flex", gap: "8px", alignItems: "center" }}>
+                        <span>Possible reply, confirm</span>
+                        <button
+                          type="button"
+                          className="btn primary btn-sm"
+                          onClick={() => handlePipelineStatus(p.id, "replied")}
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          className="btn ghost btn-sm"
+                          onClick={() => handleDismissPossibleReply(p.id)}
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    )}
 
                     {p.bouncedAt && (
                       <div className="admin-pipeline-bounce" role="status">
@@ -374,26 +435,6 @@ export function OutreachView({
                         </div>
                         {activeStep === 3 && (
                           <div className="admin-step-body">
-                            {hasOpenPossibleReply(p) && (
-                              <div className="badge-possible-reply" style={{ marginBottom: "12px" }}>
-                                <span>Possible reply detected</span>
-                                <button
-                                  type="button"
-                                  className="btn primary btn-sm"
-                                  onClick={() => handlePipelineStatus(p.id, "replied")}
-                                >
-                                  Confirm
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn ghost btn-sm"
-                                  onClick={() => handleDismissPossibleReply(p.id)}
-                                >
-                                  Dismiss
-                                </button>
-                              </div>
-                            )}
-
                             <div className="admin-pipeline-actions">
                               <button
                                 type="button"
@@ -438,7 +479,7 @@ export function OutreachView({
 
       {/* REVIEW QUEUE VIEW */}
       {viewMode === "reviewQueue" && (
-        <div className="admin-review-queue-container" data-testid="review-queue-container">
+        <div className="admin-review-queue-container admin-drafts-section" data-testid="review-queue-container">
           <div className="admin-drafts-header-bar">
             <div className="admin-view-filters" role="group" aria-label="Filter drafts by status">
               <button
@@ -473,6 +514,27 @@ export function OutreachView({
             <div className="admin-budget-pill">
               Answers today: {answersToday}/20
             </div>
+            {draftCounts.approved > 0 &&
+              (confirmSendAll ? (
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: "0.85rem" }}>Send up to 10 approved emails now? The daily limit applies.</span>
+                  <button type="button" className="btn primary btn-sm admin-send-all-confirm-btn" onClick={handleSendAll}>
+                    Confirm
+                  </button>
+                  <button type="button" className="btn ghost btn-sm" onClick={() => setConfirmSendAll(false)}>
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn ghost btn-sm admin-send-all-btn"
+                  onClick={() => setConfirmSendAll(true)}
+                  disabled={isSendingAll}
+                >
+                  {isSendingAll ? "Sending..." : "Send all approved"}
+                </button>
+              ))}
           </div>
 
           <div className="admin-drafts-grid">
@@ -497,6 +559,12 @@ export function OutreachView({
               />
             ))}
           </div>
+        </div>
+      )}
+
+      {viewMode === "visits" && (
+        <div className="admin-visits-container" data-testid="visits-container">
+          <VisitsTab isLoadingVisits={isLoadingVisits ?? false} visitsList={visitsList ?? []} />
         </div>
       )}
     </div>

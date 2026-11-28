@@ -1,4 +1,5 @@
 import { safeFetch } from "./safe-fetch";
+import { HostThrottler, globalThrottler } from "../net/throttle";
 
 export interface ChannelPost {
   id: number;
@@ -19,12 +20,15 @@ export interface FetchNewChannelPostsOptions {
   maxPages?: number;
   deadline?: number;
   fetchFn?: typeof fetch;
+  dnsLookupFn?: (hostname: string) => Promise<Array<{ address: string; family: number }>>;
+  throttler?: HostThrottler;
 }
 
 export interface FetchNewChannelPostsResult {
   posts: ChannelPost[];
   highestId: number;
   reachedBoundary: boolean;
+  pagesFetched: number;
   error?: string | null;
 }
 
@@ -144,6 +148,8 @@ export async function fetchNewChannelPosts(
   const maxPages = options?.maxPages ?? 15;
   const deadline = options?.deadline ?? Date.now() + 50000;
   const fetchFn = options?.fetchFn ?? fetch;
+  const dnsLookupFn = options?.dnsLookupFn;
+  const throttler = options?.throttler ?? globalThrottler;
 
   const cleanUser = username.replace(/^@/, "").trim();
   const cutoffTime = Date.now() - maxAgeDays * 24 * 60 * 60 * 1000;
@@ -161,6 +167,11 @@ export async function fetchNewChannelPosts(
       break;
     }
 
+    const canProceed = await throttler.throttle("t.me", { deadline });
+    if (!canProceed) {
+      break;
+    }
+
     const url = nextBeforeId
       ? `https://t.me/s/${cleanUser}?before=${nextBeforeId}`
       : `https://t.me/s/${cleanUser}`;
@@ -169,6 +180,7 @@ export async function fetchNewChannelPosts(
     try {
       const res = await safeFetch(url, {
         fetchFn,
+        dnsLookupFn,
         headers: { "User-Agent": "RamakrishnaJobDesk/1.0 (personal use)" },
       });
 
@@ -234,6 +246,7 @@ export async function fetchNewChannelPosts(
     posts: collectedPosts,
     highestId,
     reachedBoundary,
+    pagesFetched,
     error: lastError,
   };
 }

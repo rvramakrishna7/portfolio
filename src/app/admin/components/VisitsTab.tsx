@@ -1,4 +1,4 @@
-interface VisitItem {
+export interface VisitItem {
   code: string;
   visited_at: string;
   is_bot: boolean;

@@ -127,6 +127,51 @@ test.describe("Job Desk Calm Redesign (J-UI-2)", () => {
     }
   });
 
+  test("No focusable element in admin shell has opacity 0 or size under 4px across all tabs", async ({ page }) => {
+    const views = ["today", "jobs", "outreach", "hackathons", "settings"];
+
+    for (const view of views) {
+      await page.goto("/admin");
+      const navBtn = page.locator(`.admin-desktop-nav button.admin-nav-${view}`).first();
+      await navBtn.click();
+      await page.waitForTimeout(200);
+
+      // Check all focusable elements in document
+      const violations = await page.evaluate(() => {
+        const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+        const elements = Array.from(document.querySelectorAll(focusableSelector));
+        const issues: Array<{ tag: string; text: string; issue: string }> = [];
+
+        for (const el of elements) {
+          const rect = el.getBoundingClientRect();
+          const style = window.getComputedStyle(el);
+
+          // If visually rendered (not display: none or visibility: hidden)
+          if (style.display !== "none" && style.visibility !== "hidden") {
+            const opacity = parseFloat(style.opacity);
+            if (opacity === 0) {
+              issues.push({
+                tag: el.tagName,
+                text: el.textContent?.trim().slice(0, 30) || "",
+                issue: "opacity 0",
+              });
+            }
+            if (rect.width > 0 && rect.height > 0 && (rect.width < 4 || rect.height < 4)) {
+              issues.push({
+                tag: el.tagName,
+                text: el.textContent?.trim().slice(0, 30) || "",
+                issue: `size under 4px (${rect.width}x${rect.height})`,
+              });
+            }
+          }
+        }
+        return issues;
+      });
+
+      expect(violations).toEqual([]);
+    }
+  });
+
   test("Capture responsive screenshots across 375, 768, 1024, 1280, 1440 px", async ({ page }) => {
     const widths = [375, 768, 1024, 1280, 1440];
     const views = ["today", "jobs", "outreach", "hackathons", "settings"];

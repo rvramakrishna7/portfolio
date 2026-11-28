@@ -114,7 +114,7 @@ test.describe("Admin Jobs Engine (J2)", () => {
     await expect(page.locator(".admin-brand h1")).toHaveText("Ramakrishna Job Desk");
 
     // Navigate to Jobs tab if not already on it
-    await page.click('button.admin-tab-btn:has-text("Jobs")');
+    await page.click('.admin-desktop-nav button.admin-nav-jobs');
 
     // Assert tab counts show numbers (e.g. "Shortlist (5)")
     const shortlistTabBtn = page.locator('button.filter-btn:has-text("Shortlist")');
@@ -216,7 +216,7 @@ test.describe("Admin Jobs Engine (J2)", () => {
     await expect(page).toHaveURL(/\/admin$/);
 
     // Navigate to Jobs tab
-    await page.click('button.admin-tab-btn:has-text("Jobs")');
+    await page.click('.admin-desktop-nav button.admin-nav-jobs');
 
     // Click 'Shortlist' on the selected job in the detail panel or card
     const shortlistBtn = page.locator('.admin-detail-actions button:has-text("Shortlist")');
@@ -315,7 +315,7 @@ test.describe("Admin Jobs Engine (J2)", () => {
     await expect(page).toHaveURL(/\/admin$/);
 
     // Navigate to Jobs tab
-    await page.click('button.admin-tab-btn:has-text("Jobs")');
+    await page.click('.admin-desktop-nav button.admin-nav-jobs');
 
     // Assert Inbox tab button exists and shows count
     const inboxTabBtn = page.locator('button.filter-btn:has-text("Inbox")');
@@ -375,7 +375,7 @@ test.describe("Admin Jobs Engine (J2)", () => {
     await expect(page).toHaveURL(/\/admin$/);
 
     // Navigate to Jobs tab
-    await page.click('button.admin-tab-btn:has-text("Jobs")');
+    await page.click('.admin-desktop-nav button.admin-nav-jobs');
 
     // Switch to Hidden tab
     const hiddenTabBtn = page.locator('button.filter-btn:has-text("Hidden")');

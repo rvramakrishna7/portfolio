@@ -1,8 +1,10 @@
 import { RawHackathonItem } from "../types";
+import { HostThrottler, globalThrottler } from "../../net/throttle";
 
 export interface FetchDevfolioOptions {
   fetchFn?: typeof fetch;
   deadline?: number;
+  throttler?: HostThrottler;
 }
 
 export async function fetchDevfolioHackathons(opts?: FetchDevfolioOptions): Promise<{
@@ -10,9 +12,15 @@ export async function fetchDevfolioHackathons(opts?: FetchDevfolioOptions): Prom
   error?: string;
 }> {
   const fetchFn = opts?.fetchFn || fetch;
+  const throttler = opts?.throttler || globalThrottler;
   const url = "https://api.devfolio.co/api/hackathons?filter=all&page=1&limit=20";
 
   try {
+    const canProceed = await throttler.throttle("api.devfolio.co", { deadline: opts?.deadline });
+    if (!canProceed) {
+      return { items: [], error: "Deadline exceeded waiting for rate limit" };
+    }
+
     const res = await fetchFn(url, {
       headers: {
         "User-Agent": "RamakrishnaJobDesk/1.0 (personal use)",

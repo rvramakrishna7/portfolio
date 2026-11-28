@@ -6,6 +6,7 @@ import { InboundCandidate, processAndIngestInboundCandidates } from "../inbound/
 import { detectScam, batchEligibility } from "../inbound/filters";
 import type { LlmProvider } from "../llm/types";
 import { GroqProvider } from "../llm/groq";
+import { HostThrottler } from "../net/throttle";
 
 export interface SearchRunOptions {
   repo: JobsRepository;
@@ -15,6 +16,7 @@ export interface SearchRunOptions {
   queryLimit?: number; // queries to execute in this run (e.g. 5)
   dateRestrictDays?: number; // default 7
   budgetMs?: number; // safety timeout, default 40000 ms
+  throttler?: HostThrottler;
 }
 
 export interface SearchRunResult {
@@ -68,7 +70,11 @@ export async function runDailyJobSearch(opts: SearchRunOptions): Promise<SearchR
     }
 
     try {
-      const items = await provider.search(qItem.query, { dateRestrictDays });
+      const items = await provider.search(qItem.query, {
+        dateRestrictDays,
+        deadline,
+        throttler: opts.throttler,
+      });
       result.queriesRun++;
       await repo.recordSearchQueryRun(1);
 

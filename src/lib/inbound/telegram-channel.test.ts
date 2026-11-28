@@ -61,6 +61,8 @@ describe("telegram-channel parser with real fixtures", () => {
 });
 
 describe("fetchNewChannelPosts cursor and pagination logic", () => {
+  const mockDnsLookup = async () => [{ address: "93.184.216.34", family: 4 }];
+
   function makeMockPageHtml(channel: string, messageIds: number[], olderBeforeId?: number, date?: string): string {
     const dateStr = date || "2026-11-28T12:00:00Z";
     const moreWrap = olderBeforeId
@@ -91,6 +93,7 @@ describe("fetchNewChannelPosts cursor and pagination logic", () => {
     const res = await fetchNewChannelPosts("testchan", {
       sinceId: 102,
       fetchFn: fakeFetch,
+      dnsLookupFn: mockDnsLookup,
     });
 
     expect(res.posts.map((p) => p.id)).toEqual([105, 104, 103]);
@@ -109,6 +112,7 @@ describe("fetchNewChannelPosts cursor and pagination logic", () => {
       sinceId: 0,
       maxAgeDays: 10,
       fetchFn: fakeFetch,
+      dnsLookupFn: mockDnsLookup,
     });
 
     // Should stop because posts are older than 10 days
@@ -127,8 +131,43 @@ describe("fetchNewChannelPosts cursor and pagination logic", () => {
       sinceId: 100,
       deadline: Date.now() - 1000, // expired deadline
       fetchFn: fakeFetch,
+      dnsLookupFn: mockDnsLookup,
     });
 
     expect(res.reachedBoundary).toBe(false);
+  });
+
+  it("stops channel on HTTP 429 rate limit without retrying", async () => {
+    let callCount = 0;
+    const fakeFetch: typeof fetch = async () => {
+      callCount++;
+      return new Response("Too Many Requests", { status: 429 });
+    };
+
+    const res = await fetchNewChannelPosts("testchan", {
+      fetchFn: fakeFetch,
+      dnsLookupFn: mockDnsLookup,
+    });
+
+    expect(callCount).toBe(1);
+    expect(res.error).toContain("429");
+    expect(res.posts.length).toBe(0);
+  });
+
+  it("stops channel on HTTP 503 server error without retrying", async () => {
+    let callCount = 0;
+    const fakeFetch: typeof fetch = async () => {
+      callCount++;
+      return new Response("Service Unavailable", { status: 503 });
+    };
+
+    const res = await fetchNewChannelPosts("testchan", {
+      fetchFn: fakeFetch,
+      dnsLookupFn: mockDnsLookup,
+    });
+
+    expect(callCount).toBe(1);
+    expect(res.error).toContain("503");
+    expect(res.posts.length).toBe(0);
   });
 });

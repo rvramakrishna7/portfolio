@@ -160,7 +160,7 @@ test.describe("Admin Outreach Drafts Review Queue (Bundle B1)", () => {
     await expect(page).toHaveURL(/\/admin$/);
 
     // Navigate to Jobs tab
-    await page.locator('.admin-tab-btn:has-text("Jobs")').click();
+    await page.locator('.admin-desktop-nav button.admin-nav-jobs').click();
 
     // 2. Click "Draft outreach" on a job card
     const draftOutreachBtn = page.locator(".admin-draft-outreach-btn").first();
@@ -489,7 +489,7 @@ test.describe("Admin Outreach Drafts Review Queue (Bundle B1)", () => {
     await expect(page).toHaveURL(/\/admin$/);
 
     // Navigate to Jobs tab
-    await page.locator('.admin-tab-btn:has-text("Jobs")').click();
+    await page.locator('.admin-desktop-nav button.admin-nav-jobs').click();
 
     // 2. Click "Answer a question" on job card
     const answerBtn = page.locator(".admin-answer-question-btn").first();
@@ -550,8 +550,8 @@ test.describe("Admin Outreach Drafts Review Queue (Bundle B1)", () => {
     await expect(emailCard.locator("button.admin-mark-sent-btn")).not.toBeVisible();
 
     // 7. Pipeline tab
-    const pipelineTabBtn = page.locator('button.admin-tab-btn:has-text("Pipeline")');
-    await pipelineTabBtn.click();
+    await page.locator('.admin-desktop-nav button.admin-nav-outreach').click();
+    await page.locator('.admin-outreach-toggle-group button:has-text("Pipeline Stepper")').click();
     await expect(page.locator(".admin-pipeline-section")).toBeVisible();
 
     const pipelineNotice = page.locator(".admin-pipeline-section .admin-notice-banner");
@@ -704,7 +704,7 @@ test.describe("Admin Outreach Drafts Review Queue (Bundle B1)", () => {
     await expect(page).toHaveURL(/\/admin$/);
 
     // Navigate to Jobs tab
-    await page.locator('.admin-tab-btn:has-text("Jobs")').click();
+    await page.locator('.admin-desktop-nav button.admin-nav-jobs').click();
 
     // 2. Click "Draft outreach" on a job card
     const draftOutreachBtn = page.locator(".admin-draft-outreach-btn").first();
@@ -825,9 +825,8 @@ test.describe("Admin Outreach Drafts Review Queue (Bundle B1)", () => {
 
     // 5. Open admin dashboard and navigate to Pipeline tab
     await page.goto("/admin");
-    const pipelineTabBtn = page.locator('.admin-tab-btn:has-text("Pipeline")');
-    await expect(pipelineTabBtn).toBeVisible();
-    await pipelineTabBtn.click();
+    await page.locator('.admin-desktop-nav button.admin-nav-outreach').click();
+    await page.locator('.admin-outreach-toggle-group button:has-text("Pipeline Stepper")').click();
 
     // 6. Verify pipeline card displays exactly 1 visit
     const pipelineCard = page.locator('.admin-pipeline-card[data-pipeline-id="seed-101"]');
@@ -942,8 +941,9 @@ test.describe("Admin Outreach Drafts Review Queue (Bundle B1)", () => {
     });
 
     await page.goto("/admin");
-    await page.locator('.admin-tab-btn:has-text("Messages")').click();
-    await expect(page.locator(".admin-drafts-section")).toBeVisible();
+    await page.locator('.admin-desktop-nav button.admin-nav-outreach').click();
+    await page.locator('.admin-outreach-toggle-group button:has-text("Review Queue")').click();
+    await expect(page.locator(".admin-drafts-section, .admin-drafts-grid").first()).toBeVisible();
     await page.locator(".admin-filter-btn", { hasText: "Approved" }).click();
 
     const card = page.locator(".admin-draft-card").first();

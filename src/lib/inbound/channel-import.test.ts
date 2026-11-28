@@ -80,6 +80,7 @@ describe("importChannels end-to-end with InMemoryJobsRepository", () => {
     const res = await importChannels({
       repo,
       fetchFn: fakeFetch,
+      dnsLookupFn: async () => [{ address: "93.184.216.34", family: 4 }],
       budgetMs: 10000,
     });
 

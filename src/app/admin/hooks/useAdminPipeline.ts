@@ -24,7 +24,7 @@ export function useAdminPipeline(activeTab: TabKey, onPipelineChange?: () => voi
   }, []);
 
   useEffect(() => {
-    if (activeTab === "pipeline") {
+    if (activeTab === "pipeline" || activeTab === "outreach" || activeTab === "today") {
       let ignore = false;
       const load = async () => {
         setIsLoadingPipeline(true);
