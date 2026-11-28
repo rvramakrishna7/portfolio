@@ -1,5 +1,6 @@
 import { RawHackathonItem } from "../types";
 import { HostThrottler, globalThrottler } from "../../net/throttle";
+import { toIsoOrNull } from "../../text/parse-date";
 
 export interface FetchDevfolioOptions {
   fetchFn?: typeof fetch;
@@ -47,9 +48,10 @@ export async function fetchDevfolioHackathons(opts?: FetchDevfolioOptions): Prom
       const hackUrl = `https://${slug}.devfolio.co/`;
 
       const setting = h.hackathon_setting as Record<string, unknown> | undefined;
-      const startsAt = (h.starts_at as string) || undefined;
-      const endsAt = (h.ends_at as string) || undefined;
-      const deadline = setting?.reg_ends_at ? String(setting.reg_ends_at) : startsAt;
+      const startsAt = toIsoOrNull(h.starts_at) || undefined;
+      const endsAt = toIsoOrNull(h.ends_at) || undefined;
+      const rawDeadline = setting?.reg_ends_at ? String(setting.reg_ends_at) : (endsAt || startsAt);
+      const deadline = toIsoOrNull(rawDeadline) || undefined;
 
       return {
         source: "devfolio",

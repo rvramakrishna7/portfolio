@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import { cleanText as sanitizeCleanText, safeSlice } from "../text/sanitize";
 import { stripHtml } from "../jobs/clean";
 import { classifyExperience, classifyGeo, scoreMatch } from "../jobs/classify";
 import { detectLanguage } from "../jobs/language";
@@ -814,15 +815,15 @@ function extractSingleCandidate(
   }
 
   return {
-    title,
-    company,
-    location: location || (isRemote ? "Remote" : "Unspecified"),
+    title: sanitizeCleanText(title),
+    company: sanitizeCleanText(company),
+    location: sanitizeCleanText(location || (isRemote ? "Remote" : "Unspecified")),
     url: candidateUrl,
     contact_email: contactEmail,
     contact_url: contactUrl,
-    description: descriptionText.length > 8000 ? descriptionText.slice(0, 8000) : descriptionText,
+    description: safeSlice(descriptionText, 8000),
     source: context.source,
-    inbound_raw: context.inboundRaw,
+    inbound_raw: context.inboundRaw ? sanitizeCleanText(context.inboundRaw) : undefined,
     inbound_source: context.source,
     isRemote,
   };
@@ -875,20 +876,20 @@ export async function processAndIngestInboundCandidates(
       source: candidate.source || "inbound",
       sourceId,
       url: normUrl,
-      title: candidate.title,
-      company: candidate.company,
-      location: candidate.location || "Remote",
+      title: sanitizeCleanText(candidate.title),
+      company: sanitizeCleanText(candidate.company),
+      location: sanitizeCleanText(candidate.location || "Remote"),
       remoteScope: candidate.isRemote ? "Worldwide" : "",
-      description: candidate.description,
+      description: safeSlice(candidate.description, 8000),
       postedAt: candidate.posted_at || new Date().toISOString(),
       tags: [],
-      contactEmail: candidate.contact_email,
-      contactUrl: candidate.contact_url,
+      contactEmail: candidate.contact_email ? sanitizeCleanText(candidate.contact_email) : undefined,
+      contactUrl: candidate.contact_url ? sanitizeCleanText(candidate.contact_url) : undefined,
       applyUrl: candidate.url,
       isRemote: candidate.isRemote,
-      inboundRaw: candidate.inbound_raw,
-      inboundSource: candidate.inbound_source,
-      channel: candidate.channel,
+      inboundRaw: candidate.inbound_raw ? sanitizeCleanText(candidate.inbound_raw) : undefined,
+      inboundSource: candidate.inbound_source ? sanitizeCleanText(candidate.inbound_source) : undefined,
+      channel: candidate.channel ? sanitizeCleanText(candidate.channel) : undefined,
       messageId: candidate.messageId,
     };
 

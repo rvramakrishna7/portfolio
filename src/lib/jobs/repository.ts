@@ -10,6 +10,7 @@ import {
   getMissingDescriptionNote,
 } from "./classify";
 import { safeFetch, SafeFetchOptions, SafeFetchResult } from "../inbound/safe-fetch";
+import { cleanText, deepClean } from "../text/sanitize";
 
 export interface StoredJob {
   id: string;
@@ -391,6 +392,17 @@ export interface StoredHackathon {
   reject_reason: string | null;
   why: string[];
   status: "new" | "interested" | "registered" | "skipped" | "done";
+  solo_allowed?: string | null;
+  team_max?: number | null;
+  min_age?: number | null;
+  max_age?: number | null;
+  students_only?: string | null;
+  eligibility_verdict?: string | null;
+  eligibility_reason?: string | null;
+  rules_url?: string | null;
+  rules_hash?: string | null;
+  rules_checked_at?: string | null;
+  closing_soon?: boolean;
   raw?: Record<string, unknown> | null;
   first_seen_at: string;
   updated_at: string;
@@ -419,11 +431,22 @@ export interface UpsertHackathonInput {
   qualifies?: boolean;
   rejectReason?: string | null;
   why?: string[];
+  soloAllowed?: string | null;
+  teamMax?: number | null;
+  minAge?: number | null;
+  maxAge?: number | null;
+  studentsOnly?: string | null;
+  eligibilityVerdict?: string | null;
+  eligibilityReason?: string | null;
+  rulesUrl?: string | null;
+  rulesHash?: string | null;
+  rulesCheckedAt?: string | null;
+  closingSoon?: boolean;
   raw?: Record<string, unknown> | null;
 }
 
 export interface ListHackathonsOptions {
-  tab?: "qualified" | "unsure" | "saved" | "all";
+  tab?: "qualified" | "unsure" | "not_for_you" | "saved" | "all";
   includeExpired?: boolean;
 }
 
@@ -1921,6 +1944,17 @@ export class InMemoryJobsRepository implements JobsRepository {
       existing.qualifies = input.qualifies ?? existing.qualifies;
       existing.reject_reason = input.rejectReason ?? existing.reject_reason;
       existing.why = input.why ?? existing.why;
+      existing.solo_allowed = input.soloAllowed ?? existing.solo_allowed;
+      existing.team_max = input.teamMax ?? existing.team_max;
+      existing.min_age = input.minAge ?? existing.min_age;
+      existing.max_age = input.maxAge ?? existing.max_age;
+      existing.students_only = input.studentsOnly ?? existing.students_only;
+      existing.eligibility_verdict = input.eligibilityVerdict ?? existing.eligibility_verdict;
+      existing.eligibility_reason = input.eligibilityReason ?? existing.eligibility_reason;
+      existing.rules_url = input.rulesUrl ?? existing.rules_url;
+      existing.rules_hash = input.rulesHash ?? existing.rules_hash;
+      existing.rules_checked_at = input.rulesCheckedAt ?? existing.rules_checked_at;
+      existing.closing_soon = input.closingSoon ?? existing.closing_soon;
       existing.raw = input.raw ?? existing.raw;
       existing.updated_at = now;
       return { hackathon: { ...existing }, isNew: false };
@@ -1951,6 +1985,17 @@ export class InMemoryJobsRepository implements JobsRepository {
       reject_reason: input.rejectReason ?? null,
       why: input.why ?? [],
       status: "new",
+      solo_allowed: input.soloAllowed ?? null,
+      team_max: input.teamMax ?? null,
+      min_age: input.minAge ?? null,
+      max_age: input.maxAge ?? null,
+      students_only: input.studentsOnly ?? null,
+      eligibility_verdict: input.eligibilityVerdict ?? null,
+      eligibility_reason: input.eligibilityReason ?? null,
+      rules_url: input.rulesUrl ?? null,
+      rules_hash: input.rulesHash ?? null,
+      rules_checked_at: input.rulesCheckedAt ?? null,
+      closing_soon: input.closingSoon ?? false,
       raw: input.raw ?? null,
       first_seen_at: now,
       updated_at: now,
@@ -1970,8 +2015,9 @@ export class InMemoryJobsRepository implements JobsRepository {
           const dTime = new Date(h.deadline).getTime();
           if (!isNaN(dTime) && dTime < now) return false;
         }
-        if (tab === "qualified") return h.qualifies && h.status !== "skipped";
-        if (tab === "unsure") return !h.qualifies && h.status !== "skipped";
+        if (tab === "qualified") return (h.eligibility_verdict === "qualified" || (h.qualifies && h.eligibility_verdict !== "not_for_you")) && h.status !== "skipped";
+        if (tab === "unsure") return (h.eligibility_verdict === "unsure" || (!h.qualifies && h.eligibility_verdict !== "not_for_you")) && h.status !== "skipped";
+        if (tab === "not_for_you") return h.eligibility_verdict === "not_for_you" && h.status !== "skipped";
         if (tab === "saved") return h.status === "interested" || h.status === "registered";
         return true;
       })
@@ -2012,10 +2058,19 @@ export class NeonJobsRepository implements JobsRepository {
   ): Promise<"new" | "existing"> {
     const sql = this.resolveSql();
 
-    const rawPayload = {
+    const cleanTitle = cleanText(job.title);
+    const cleanCompany = cleanText(job.company);
+    const cleanLocation = cleanText(job.location || "");
+    const cleanDesc = cleanText(job.description);
+    const cleanSummary = cleanText(triaged.summaryLine);
+    const cleanReason = triaged.filterReason ? cleanText(triaged.filterReason) : null;
+    const cleanInboundRaw = job.inboundRaw ? cleanText(job.inboundRaw) : null;
+    const cleanInboundSource = job.inboundSource ? cleanText(job.inboundSource) : null;
+
+    const rawPayload = deepClean({
       ...job,
       descriptionHash: triaged.descriptionHash,
-    };
+    });
 
     try {
       // Try upserting with migration 005 columns (inbound_raw, inbound_source) + migration 004 columns
@@ -2029,27 +2084,27 @@ export class NeonJobsRepository implements JobsRepository {
           ${job.source},
           ${job.sourceId},
           ${job.url},
-          ${job.title},
-          ${job.company},
-          ${job.location},
+          ${cleanTitle},
+          ${cleanCompany},
+          ${cleanLocation},
           ${job.remoteScope},
-          ${job.description},
+          ${cleanDesc},
           ${job.postedAt},
           ${triaged.expMinYears},
           ${triaged.expClass},
           ${triaged.geoEligibility},
           ${triaged.geoReason},
           ${triaged.skills},
-          ${triaged.filterReason || null},
-          ${triaged.summaryLine},
+          ${cleanReason},
+          ${cleanSummary},
           ${triaged.matchScore},
           ${JSON.stringify(rawPayload)},
           NOW(),
           ${triaged.triagedAt ? new Date(triaged.triagedAt) : null},
           ${job.contactEmail || null},
           ${job.applyUrl || job.url},
-          ${job.inboundRaw || null},
-          ${job.inboundSource || null}
+          ${cleanInboundRaw},
+          ${cleanInboundSource}
         )
         ON CONFLICT (source, source_id) DO UPDATE SET
           title = EXCLUDED.title,
@@ -4249,7 +4304,9 @@ export class NeonJobsRepository implements JobsRepository {
       INSERT INTO hackathons (
         source, external_id, title, organizer, url, mode, location,
         fee_inr, fee_known, prize_text, prize_cash_inr, has_cash, has_gadget, has_job,
-        certificate_only, deadline, starts_at, ends_at, india_ok, qualifies, reject_reason, why, raw
+        certificate_only, deadline, starts_at, ends_at, india_ok, qualifies, reject_reason, why,
+        solo_allowed, team_max, min_age, max_age, students_only, eligibility_verdict, eligibility_reason,
+        rules_url, rules_hash, rules_checked_at, closing_soon, raw
       ) VALUES (
         ${input.source},
         ${input.externalId},
@@ -4273,6 +4330,17 @@ export class NeonJobsRepository implements JobsRepository {
         ${input.qualifies ?? false},
         ${input.rejectReason ?? null},
         ${JSON.stringify(input.why || [])}::jsonb,
+        ${input.soloAllowed ?? null},
+        ${input.teamMax ?? null},
+        ${input.minAge ?? null},
+        ${input.maxAge ?? null},
+        ${input.studentsOnly ?? null},
+        ${input.eligibilityVerdict ?? null},
+        ${input.eligibilityReason ?? null},
+        ${input.rulesUrl ?? null},
+        ${input.rulesHash ?? null},
+        ${input.rulesCheckedAt ? new Date(input.rulesCheckedAt) : null},
+        ${input.closingSoon ?? false},
         ${input.raw ? JSON.stringify(input.raw) : null}::jsonb
       )
       ON CONFLICT (source, external_id) DO UPDATE SET
@@ -4296,6 +4364,17 @@ export class NeonJobsRepository implements JobsRepository {
         qualifies = EXCLUDED.qualifies,
         reject_reason = EXCLUDED.reject_reason,
         why = EXCLUDED.why,
+        solo_allowed = COALESCE(EXCLUDED.solo_allowed, hackathons.solo_allowed),
+        team_max = COALESCE(EXCLUDED.team_max, hackathons.team_max),
+        min_age = COALESCE(EXCLUDED.min_age, hackathons.min_age),
+        max_age = COALESCE(EXCLUDED.max_age, hackathons.max_age),
+        students_only = COALESCE(EXCLUDED.students_only, hackathons.students_only),
+        eligibility_verdict = COALESCE(EXCLUDED.eligibility_verdict, hackathons.eligibility_verdict),
+        eligibility_reason = COALESCE(EXCLUDED.eligibility_reason, hackathons.eligibility_reason),
+        rules_url = COALESCE(EXCLUDED.rules_url, hackathons.rules_url),
+        rules_hash = COALESCE(EXCLUDED.rules_hash, hackathons.rules_hash),
+        rules_checked_at = COALESCE(EXCLUDED.rules_checked_at, hackathons.rules_checked_at),
+        closing_soon = EXCLUDED.closing_soon,
         raw = COALESCE(EXCLUDED.raw, hackathons.raw),
         updated_at = NOW()
       RETURNING *, (xmax = 0) AS is_new
@@ -4328,6 +4407,17 @@ export class NeonJobsRepository implements JobsRepository {
       reject_reason: row.reject_reason ? String(row.reject_reason) : null,
       why: Array.isArray(row.why) ? (row.why as string[]) : typeof row.why === "string" ? JSON.parse(row.why) : [],
       status: (row.status as StoredHackathon["status"]) || "new",
+      solo_allowed: row.solo_allowed ? String(row.solo_allowed) : null,
+      team_max: row.team_max !== null && row.team_max !== undefined ? Number(row.team_max) : null,
+      min_age: row.min_age !== null && row.min_age !== undefined ? Number(row.min_age) : null,
+      max_age: row.max_age !== null && row.max_age !== undefined ? Number(row.max_age) : null,
+      students_only: row.students_only ? String(row.students_only) : null,
+      eligibility_verdict: row.eligibility_verdict ? String(row.eligibility_verdict) : null,
+      eligibility_reason: row.eligibility_reason ? String(row.eligibility_reason) : null,
+      rules_url: row.rules_url ? String(row.rules_url) : null,
+      rules_hash: row.rules_hash ? String(row.rules_hash) : null,
+      rules_checked_at: row.rules_checked_at ? new Date(String(row.rules_checked_at)).toISOString() : null,
+      closing_soon: Boolean(row.closing_soon),
       raw: (row.raw as Record<string, unknown> | null) || null,
       first_seen_at: row.first_seen_at ? new Date(String(row.first_seen_at)).toISOString() : new Date().toISOString(),
       updated_at: row.updated_at ? new Date(String(row.updated_at)).toISOString() : new Date().toISOString(),
@@ -4347,12 +4437,14 @@ export class NeonJobsRepository implements JobsRepository {
         rows = (includeExpired
           ? await sql`
               SELECT * FROM hackathons
-              WHERE qualifies = true AND status != 'skipped'
+              WHERE (eligibility_verdict = 'qualified' OR (qualifies = true AND (eligibility_verdict IS NULL OR eligibility_verdict != 'not_for_you')))
+                AND status != 'skipped'
               ORDER BY deadline ASC NULLS LAST
             `
           : await sql`
               SELECT * FROM hackathons
-              WHERE qualifies = true AND status != 'skipped'
+              WHERE (eligibility_verdict = 'qualified' OR (qualifies = true AND (eligibility_verdict IS NULL OR eligibility_verdict != 'not_for_you')))
+                AND status != 'skipped'
                 AND (deadline IS NULL OR deadline >= NOW())
               ORDER BY deadline ASC NULLS LAST
             `) as Record<string, unknown>[];
@@ -4360,12 +4452,27 @@ export class NeonJobsRepository implements JobsRepository {
         rows = (includeExpired
           ? await sql`
               SELECT * FROM hackathons
-              WHERE qualifies = false AND status != 'skipped'
+              WHERE (eligibility_verdict = 'unsure' OR (qualifies = false AND (eligibility_verdict IS NULL OR eligibility_verdict != 'not_for_you')))
+                AND status != 'skipped'
               ORDER BY deadline ASC NULLS LAST
             `
           : await sql`
               SELECT * FROM hackathons
-              WHERE qualifies = false AND status != 'skipped'
+              WHERE (eligibility_verdict = 'unsure' OR (qualifies = false AND (eligibility_verdict IS NULL OR eligibility_verdict != 'not_for_you')))
+                AND status != 'skipped'
+                AND (deadline IS NULL OR deadline >= NOW())
+              ORDER BY deadline ASC NULLS LAST
+            `) as Record<string, unknown>[];
+      } else if (tab === "not_for_you") {
+        rows = (includeExpired
+          ? await sql`
+              SELECT * FROM hackathons
+              WHERE eligibility_verdict = 'not_for_you' AND status != 'skipped'
+              ORDER BY deadline ASC NULLS LAST
+            `
+          : await sql`
+              SELECT * FROM hackathons
+              WHERE eligibility_verdict = 'not_for_you' AND status != 'skipped'
                 AND (deadline IS NULL OR deadline >= NOW())
               ORDER BY deadline ASC NULLS LAST
             `) as Record<string, unknown>[];
@@ -4420,6 +4527,17 @@ export class NeonJobsRepository implements JobsRepository {
         reject_reason: r.reject_reason ? String(r.reject_reason) : null,
         why: Array.isArray(r.why) ? (r.why as string[]) : typeof r.why === "string" ? JSON.parse(r.why) : [],
         status: (r.status as StoredHackathon["status"]) || "new",
+        solo_allowed: r.solo_allowed ? String(r.solo_allowed) : null,
+        team_max: r.team_max !== null && r.team_max !== undefined ? Number(r.team_max) : null,
+        min_age: r.min_age !== null && r.min_age !== undefined ? Number(r.min_age) : null,
+        max_age: r.max_age !== null && r.max_age !== undefined ? Number(r.max_age) : null,
+        students_only: r.students_only ? String(r.students_only) : null,
+        eligibility_verdict: r.eligibility_verdict ? String(r.eligibility_verdict) : null,
+        eligibility_reason: r.eligibility_reason ? String(r.eligibility_reason) : null,
+        rules_url: r.rules_url ? String(r.rules_url) : null,
+        rules_hash: r.rules_hash ? String(r.rules_hash) : null,
+        rules_checked_at: r.rules_checked_at ? new Date(String(r.rules_checked_at)).toISOString() : null,
+        closing_soon: Boolean(r.closing_soon),
         raw: (r.raw as Record<string, unknown> | null) || null,
         first_seen_at: r.first_seen_at ? new Date(String(r.first_seen_at)).toISOString() : new Date().toISOString(),
         updated_at: r.updated_at ? new Date(String(r.updated_at)).toISOString() : new Date().toISOString(),

@@ -3,6 +3,7 @@ import { parseInboundCandidates, processAndIngestInboundCandidates } from "./par
 import { detectScam, batchEligibility } from "./filters";
 import { fetchNewChannelPosts } from "./telegram-channel";
 import { fetchDescriptionFromUrl } from "../jobs/fetch-description";
+import { cleanText, safeSlice } from "../text/sanitize";
 import type { LlmProvider } from "../llm/types";
 import { GroqProvider } from "../llm/groq";
 
@@ -192,10 +193,10 @@ export async function importChannels(
         const firstLink = post.links[0];
         candidates = [
           {
-            title: post.text.split("\n")[0]?.slice(0, 80) || "Job Opportunity",
+            title: safeSlice(post.text.split("\n")[0] || "Job Opportunity", 80),
             company: "Company",
             url: firstLink,
-            description: post.text,
+            description: cleanText(post.text),
             source: "telegram",
             inbound_source: channel.username,
             posted_at: post.postedAt,
@@ -234,7 +235,7 @@ export async function importChannels(
               dnsLookupFn: options.dnsLookupFn,
             });
             if (descRes.ok && descRes.text) {
-              cand.description = descRes.text;
+              cand.description = cleanText(descRes.text);
             }
           } catch {
             // Keep original thin post on fetch error
@@ -242,27 +243,35 @@ export async function importChannels(
         }
       }
 
-      // 5. Ingest into repository
-      const ingestRes = await processAndIngestInboundCandidates(candidates, repo, {
-        maxAgeDays: 10,
-        provider: activeJudge,
-      });
+      // 5. Ingest into repository with per-post error protection
+      try {
+        const ingestRes = await processAndIngestInboundCandidates(candidates, repo, {
+          maxAgeDays: 10,
+          provider: activeJudge,
+        });
 
-      stats.kept += ingestRes.added;
-      totalKept += ingestRes.added;
+        stats.kept += ingestRes.added;
+        totalKept += ingestRes.added;
 
-      for (const j of ingestRes.jobs) {
-        if (j.filter_reason) {
-          if (j.filter_reason.toLowerCase().includes("experience")) {
-            stats.hidden.experience++;
-            totalHiddenExperience++;
-          } else if (j.filter_reason.toLowerCase().includes("batch")) {
-            // already counted
-          } else if (j.filter_reason.toLowerCase().includes("stale")) {
-            stats.hidden.stale++;
-          } else {
-            stats.hidden.other++;
+        for (const j of ingestRes.jobs) {
+          if (j.filter_reason) {
+            if (j.filter_reason.toLowerCase().includes("experience")) {
+              stats.hidden.experience++;
+              totalHiddenExperience++;
+            } else if (j.filter_reason.toLowerCase().includes("batch")) {
+              // already counted
+            } else if (j.filter_reason.toLowerCase().includes("stale")) {
+              stats.hidden.stale++;
+              totalHiddenExperience++;
+            } else {
+              stats.hidden.other++;
+            }
           }
+        }
+      } catch (err: unknown) {
+        const errMessage = err instanceof Error ? err.message : String(err);
+        if (!stats.error) {
+          stats.error = `Post ${post.id}: ${errMessage}`;
         }
       }
     }

@@ -13,14 +13,25 @@ function getDaysLeft(deadline: string | null): number | null {
   }
 }
 
+function formatDeadlineDate(deadline: string | null): string {
+  if (!deadline) return "";
+  try {
+    const d = new Date(deadline);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  } catch {
+    return "";
+  }
+}
+
 export default function HackathonsPanel() {
-  const [tab, setTab] = useState<"qualified" | "unsure" | "saved">("qualified");
+  const [tab, setTab] = useState<"qualified" | "unsure" | "not_for_you" | "saved">("qualified");
   const [hackathons, setHackathons] = useState<StoredHackathon[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const fetchHackathons = useCallback(async (currentTab: "qualified" | "unsure" | "saved") => {
+  const fetchHackathons = useCallback(async (currentTab: "qualified" | "unsure" | "not_for_you" | "saved") => {
     setIsLoading(true);
     try {
       const res = await fetch(`/api/admin/hackathons?tab=${currentTab}`);
@@ -134,6 +145,15 @@ export default function HackathonsPanel() {
         <button
           type="button"
           role="tab"
+          aria-selected={tab === "not_for_you"}
+          className={`pill-btn ${tab === "not_for_you" ? "active" : ""}`}
+          onClick={() => setTab("not_for_you")}
+        >
+          Not for you
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={tab === "saved"}
           className={`pill-btn ${tab === "saved" ? "active" : ""}`}
           onClick={() => setTab("saved")}
@@ -152,6 +172,8 @@ export default function HackathonsPanel() {
               ? "No qualified hackathons open right now. Click 'Import now' to scan Devpost, Devfolio, and Telegram."
               : tab === "unsure"
               ? "No unsure hackathons."
+              : tab === "not_for_you"
+              ? "No hackathons marked 'Not for you'."
               : "No saved hackathons yet. Click 'Interested' or 'Registered' on a hackathon to save it here."}
           </p>
         </div>
@@ -159,6 +181,33 @@ export default function HackathonsPanel() {
         <div className="admin-jobs-list" role="feed" aria-label="Hackathons list">
           {hackathons.map((h) => {
             const daysLeft = getDaysLeft(h.deadline);
+            const dateStr = formatDeadlineDate(h.deadline);
+            const rulesUrl = h.rules_url || (h.source === "devpost" ? `${h.url.replace(/\/+$/, "")}/rules` : h.url);
+
+            const soloStatus =
+              h.solo_allowed === "yes"
+                ? "Solo: allowed"
+                : h.solo_allowed === "no"
+                ? `Solo: no (team of up to ${h.team_max || 4})`
+                : "Solo: unclear";
+
+            const ageLine =
+              h.min_age && h.max_age
+                ? `Age: ${h.min_age} to ${h.max_age}`
+                : h.min_age
+                ? `Age: ${h.min_age}+, no upper limit`
+                : h.max_age
+                ? `Age: up to ${h.max_age}`
+                : "Age: 18+, no upper limit";
+
+            const studentsLine =
+              h.students_only === "yes"
+                ? "Students only: yes"
+                : h.students_only === "no"
+                ? "Students only: no"
+                : "Students only: unclear";
+
+            const indiaLine = h.india_ok ? "Open to India: yes" : "Open to India: no";
 
             return (
               <article key={h.id} className="admin-job-card" data-hackathon-id={h.id}>
@@ -172,10 +221,13 @@ export default function HackathonsPanel() {
                       <span className="admin-meta-sep">•</span>
                       <span>{h.mode}</span>
                       {h.location && <span> ({h.location})</span>}
-                      {daysLeft !== null && (
+                      {dateStr && (
                         <>
                           <span className="admin-meta-sep">•</span>
-                          <span className="admin-job-date">{daysLeft} day{daysLeft === 1 ? "" : "s"} left</span>
+                          <span className="admin-job-date">
+                            Closes {dateStr}
+                            {daysLeft !== null && ` (${daysLeft} day${daysLeft === 1 ? "" : "s"} left)`}
+                          </span>
                         </>
                       )}
                     </div>
@@ -189,19 +241,32 @@ export default function HackathonsPanel() {
                   </div>
                 </div>
 
+                {/* Eligibility Summary Line */}
+                <div style={{ marginTop: "8px", fontSize: "0.85rem", color: "var(--text-muted, #a3a3a3)" }}>
+                  <span>{soloStatus}</span>
+                  <span style={{ margin: "0 6px" }}>•</span>
+                  <span>{indiaLine}</span>
+                  <span style={{ margin: "0 6px" }}>•</span>
+                  <span>{ageLine}</span>
+                  <span style={{ margin: "0 6px" }}>•</span>
+                  <span>{studentsLine}</span>
+                </div>
+
+                {/* Prize line */}
                 {h.prize_text && (
-                  <div style={{ marginTop: "8px", font: "500 0.85rem var(--mono)" }}>
+                  <div style={{ marginTop: "6px", font: "500 0.85rem var(--mono)" }}>
                     <strong>Prizes:</strong> {h.prize_text}
                   </div>
                 )}
 
-                {!h.qualifies && h.reject_reason && (
-                  <div style={{ marginTop: "8px", color: "var(--amber, #f59e0b)", fontSize: "0.85rem" }}>
-                    <strong>Reason:</strong> {h.reject_reason}
+                {/* Rejection / Unsure reason */}
+                {(!h.qualifies || h.eligibility_verdict === "not_for_you") && (h.eligibility_reason || h.reject_reason) && (
+                  <div style={{ marginTop: "6px", color: "var(--amber, #f59e0b)", fontSize: "0.85rem" }}>
+                    <strong>Reason:</strong> {h.eligibility_reason || h.reject_reason}
                   </div>
                 )}
 
-                <div className="admin-job-actions" style={{ marginTop: "12px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <div className="admin-job-actions" style={{ marginTop: "12px", display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
                   <a
                     href={h.url}
                     target="_blank"
@@ -210,6 +275,16 @@ export default function HackathonsPanel() {
                   >
                     Open
                   </a>
+                  {rulesUrl && (
+                    <a
+                      href={rulesUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn secondary btn-sm"
+                    >
+                      Rules
+                    </a>
+                  )}
                   <button
                     type="button"
                     className={`btn btn-sm ${h.status === "interested" ? "primary" : "ghost"}`}

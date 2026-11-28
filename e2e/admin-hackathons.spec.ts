@@ -38,19 +38,24 @@ test.describe("Admin Hackathons Panel", () => {
     await expect(panel).toBeVisible();
     await expect(panel.locator("h2")).toHaveText("Hackathons");
 
-    // Sub-tabs exist
+    // Sub-tabs exist: Qualified, Unsure, Not for you, Saved
     const subtabs = panel.locator(".pill-btn");
-    await expect(subtabs).toHaveCount(3);
+    await expect(subtabs).toHaveCount(4);
     await expect(subtabs.nth(0)).toHaveText("Qualified");
     await expect(subtabs.nth(1)).toHaveText("Unsure");
-    await expect(subtabs.nth(2)).toHaveText("Saved");
+    await expect(subtabs.nth(2)).toHaveText("Not for you");
+    await expect(subtabs.nth(3)).toHaveText("Saved");
 
     // Click Unsure sub-tab
     await subtabs.nth(1).click();
     await expect(subtabs.nth(1)).toHaveClass(/active/);
 
-    // Click Saved sub-tab
+    // Click Not for you sub-tab
     await subtabs.nth(2).click();
     await expect(subtabs.nth(2)).toHaveClass(/active/);
+
+    // Click Saved sub-tab
+    await subtabs.nth(3).click();
+    await expect(subtabs.nth(3)).toHaveClass(/active/);
   });
 });

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { parseSearchResult, stripTrackingParams } from "./parse-result";
 import { getRotatedSearchQueries } from "./queries";
 import { runDailyJobSearch } from "./search-runner";
-import { MockSearchProvider } from "./provider";
+import { SearchProvider, MockSearchProvider } from "./provider";
 import { InMemoryJobsRepository } from "../jobs/repository";
 import { fetchDescriptionFromUrl } from "../jobs/fetch-description";
 
@@ -378,6 +378,40 @@ describe("LinkedIn safety guard & cross-source deduplication", () => {
       expect(await repo.countSearchQueriesToday()).toBe(5);
       expect(await repo.countSearchQueriesThisMonth()).toBe(5);
       expect(await repo.countSearchQueriesLifetime()).toBe(5);
+    });
+
+    it("ingests search results with relative dates ('12 hours ago') and never sends invalid timestamp syntax", async () => {
+      const repo = new InMemoryJobsRepository();
+      const mockProvider: SearchProvider = {
+        name: "serper",
+        isConfigured: () => true,
+        search: async () => [
+          {
+            title: "Postman is hiring Junior Backend Engineer - Remote",
+            link: "https://www.postman.com/jobs/junior-backend-engineer",
+            snippet: "Postman is looking for a junior backend developer with Node.js and TypeScript skills.",
+            publishedAt: "12 hours ago",
+          },
+        ],
+      };
+
+      const res = await runDailyJobSearch({
+        repo,
+        provider: mockProvider,
+        queryLimit: 1,
+      });
+
+      expect(res.queriesRun).toBe(1);
+      expect(res.added).toBe(1);
+
+      const { jobs } = await repo.getJobs({ view: "all" });
+      expect(jobs.length).toBe(1);
+      const j = jobs[0];
+      expect(j.company).toBe("Postman");
+      // Check that posted_at is a valid ISO timestamp format
+      expect(j.posted_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
+      const diffMs = Math.abs(Date.now() - 12 * 60 * 60 * 1000 - new Date(j.posted_at!).getTime());
+      expect(diffMs).toBeLessThan(10000);
     });
   });
 });

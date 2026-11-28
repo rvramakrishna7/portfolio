@@ -1,4 +1,5 @@
 import { HostThrottler, globalThrottler } from "../net/throttle";
+import { parseLooseDate } from "../text/parse-date";
 
 export interface SearchResultItem {
   title: string;
@@ -75,12 +76,16 @@ export class SerperSearchProvider implements SearchProvider {
         return [];
       }
 
-      return data.organic.map((item: Record<string, unknown>) => ({
-        title: String(item.title || ""),
-        link: String(item.link || ""),
-        snippet: String(item.snippet || ""),
-        publishedAt: item.date ? String(item.date) : undefined,
-      }));
+      return data.organic.map((item: Record<string, unknown>) => {
+        const rawDate = item.date ? String(item.date) : undefined;
+        const parsedIso = rawDate ? parseLooseDate(rawDate) : null;
+        return {
+          title: String(item.title || ""),
+          link: String(item.link || ""),
+          snippet: String(item.snippet || ""),
+          publishedAt: parsedIso || undefined,
+        };
+      });
     } catch {
       return [];
     }
@@ -163,12 +168,16 @@ export class TavilySearchProvider implements SearchProvider {
         return [];
       }
 
-      return data.results.map((item: Record<string, unknown>) => ({
-        title: String(item.title || ""),
-        link: String(item.url || ""),
-        snippet: String(item.content || ""),
-        publishedAt: item.published_date ? String(item.published_date) : undefined,
-      }));
+      return data.results.map((item: Record<string, unknown>) => {
+        const rawDate = item.published_date ? String(item.published_date) : undefined;
+        const parsedIso = rawDate ? parseLooseDate(rawDate) : null;
+        return {
+          title: String(item.title || ""),
+          link: String(item.url || ""),
+          snippet: String(item.content || ""),
+          publishedAt: parsedIso || undefined,
+        };
+      });
     } catch {
       return [];
     }

@@ -4,6 +4,7 @@ import { getRotatedSearchQueries } from "./queries";
 import { parseSearchResult } from "./parse-result";
 import { InboundCandidate, processAndIngestInboundCandidates } from "../inbound/parse";
 import { detectScam, batchEligibility } from "../inbound/filters";
+import { toIsoOrNull } from "../text/parse-date";
 import type { LlmProvider } from "../llm/types";
 import { GroqProvider } from "../llm/groq";
 import { HostThrottler } from "../net/throttle";
@@ -104,13 +105,27 @@ export async function runDailyJobSearch(opts: SearchRunOptions): Promise<SearchR
           continue;
         }
 
+        // Check date freshness and parse date
+        const parsedIso = toIsoOrNull(parsed.postedAt);
+        const nowIso = new Date().toISOString();
+        const effectivePostedAt = parsedIso || nowIso;
+
+        // If date is known, drop if older than dateRestrictDays
+        if (parsedIso) {
+          const ageDays = (Date.now() - new Date(parsedIso).getTime()) / (1000 * 60 * 60 * 24);
+          if (ageDays > dateRestrictDays) {
+            result.filtered++;
+            continue;
+          }
+        }
+
         candidatesToIngest.push({
           url: parsed.url,
           title: parsed.title,
           company: parsed.company,
           location: parsed.location,
           description: parsed.description,
-          posted_at: parsed.postedAt || new Date().toISOString(),
+          posted_at: effectivePostedAt,
           source: "search",
           inbound_source: "search",
           isRemote: /remote|anywhere|wfh|home/i.test(`${parsed.location} ${parsed.title} ${parsed.description}`),

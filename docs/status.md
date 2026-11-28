@@ -1,8 +1,25 @@
 # Status: Portfolio site
 
-Current step: J-SEARCH2 (Replaced Google Search provider with Serper as primary, Tavily as monthly fallback, lifetime/monthly query counters, and Settings display) completed and verified.
+Current step: J-FIX2 (Fixed surrogate slicing in Neon HTTP queries, parsed relative search dates, and implemented real hackathon eligibility checking with rules reading & LLM judge) completed and verified.
 Locked decisions: see `docs/decision-log.md` (DEC-001 to DEC-016).
 Done since last update:
+- Production bugs and hackathon eligibility verification (`J-FIX2`):
+  - FIX A (Emoji / Surrogate / NUL Sanitization):
+    - Added `src/lib/text/sanitize.ts` providing `cleanText(s)` (uses `toWellFormed` or regex fallback to strip lone UTF-16 surrogates, remove NUL characters, and normalize LS/PS separators), `safeSlice(s, n)` (never cuts across a surrogate pair boundary), and `deepClean(obj)` (recursively cleans string keys and values in payloads).
+    - Applied `safeSlice` and `cleanText` across `parse.ts`, `channel-import.ts`, `search-runner.ts`, and repository layer before any JSON serialization or SQL execution, eliminating the Neon HTTP `unexpected end of hex escape` crash.
+    - Wrapped channel ingest per post in `try/catch`, persisting errors to `channel.last_error` while allowing other posts to complete.
+    - Improved channel import toast feedback with detailed breakdown of processed items and channel errors.
+  - FIX B (Search Result Date Parsing):
+    - Added `src/lib/text/parse-date.ts` implementing `parseLooseDate(input, now)` and `toIsoOrNull(val)` supporting relative time strings ("12 hours ago", "3 days ago", "yesterday", "just now"), natural dates ("Nov 21, 2026", "21 Nov 2026"), and standard ISO timestamps.
+    - Applied date normalization across Serper, Tavily, Google, and repository ingest pipelines, eliminating PostgreSQL `invalid input syntax for type timestamp with time zone` crashes.
+    - Search runner now properly filters out search results older than the date restrict window (7 days) when dates are known.
+  - FIX C (Real Hackathon Eligibility, Rules Reading & LLM Judge):
+    - Profile config: Grad year 2026 and India base in `src/config/job-profile.ts`; candidate age configurable via optional env var `HACKATHON_PROFILE_AGE` (defaults to 31 if configured). Added to `.env.example`.
+    - Migration `013_hackathon_eligibility.sql`: plain SQL adding `solo_allowed`, `team_max`, `min_age`, `max_age`, `students_only`, `eligibility_verdict`, `eligibility_reason`, `rules_url`, `rules_hash`, `rules_checked_at`, and `closing_soon` to `hackathons` table. Parity implemented in `InMemoryJobsRepository` and `NeonJobsRepository`.
+    - Deadline parsing: Implemented `parseDevpostDeadline` in `devpost.ts` and date normalization in `devfolio.ts`. Missing deadline classified as "Unsure" with "Deadline not found".
+    - Rules Fetcher & LLM Judge: Implemented `fetchHackathonRules` in `rules-fetcher.ts` (1 req/sec throttler, safeFetch, SHA-256 hash caching, offline mock support) and `judgeHackathonRules` in `src/lib/llm/hackathon-judge.ts` (Groq LLM with `<UNTRUSTED_HACKATHON_DATA>` container + deterministic cross checks for students-only, team requirements, age limits, and India eligibility).
+    - Classifier & UI: Updated `classifyHackathon` in `classify.ts` to categorize items into `qualified`, `unsure`, or `not_for_you`. Updated `HackathonsPanel.tsx` with 4 sub-tabs (`Qualified`, `Unsure`, `Not for you`, `Saved`), formatted closing date and days left, solo status, eligibility line, prize line, and "Rules" link.
+    - Verified 100% offline test execution (`node --require ./scripts/block-network.cjs ./node_modules/vitest/vitest.mjs run`).
 - Search provider upgrade (`J-SEARCH2`):
   - Discovered and verified Google Custom Search JSON API deprecation (closed to new signups since Jan 20, 2026).
   - Implemented `SerperSearchProvider` (`serper.dev`) as primary search provider (2,500 queries one-time free allowance, no credit card required, native Google search operator support including `site:linkedin.com/jobs/view ...`).

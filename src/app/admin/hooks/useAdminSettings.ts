@@ -233,7 +233,23 @@ export function useAdminSettings(activeTab: TabKey, onJobsRefresh?: () => void) 
       if (!res.ok) {
         throw new Error(data.error || "Import failed");
       }
-      setChannelFeedback(`Import completed: ${data.kept} kept, ${data.flagged} scam flagged, ${data.seen} seen.`);
+      const channelErrors = (data.channels || [])
+        .filter((c: { error?: string | null; username: string }) => Boolean(c.error))
+        .map((c: { error: string; username: string }) => `@${c.username}: ${c.error}`);
+
+      const summaryParts = [
+        `Channels read: ${data.channels?.length || 0}`,
+        `New jobs: ${data.totalNew ?? data.totalKept ?? 0}`,
+        `Hidden by exp: ${data.totalHiddenExperience || 0}`,
+        `Hidden by batch: ${data.totalHiddenBatch || 0}`,
+        `Scam flagged: ${data.totalFlagged || 0}`,
+      ];
+
+      let msg = `Import completed: ${summaryParts.join(", ")}.`;
+      if (channelErrors.length > 0) {
+        msg += ` Note: ${channelErrors.length} channel(s) reported issues:\n${channelErrors.join("\n")}`;
+      }
+      setChannelFeedback(msg);
       await fetchChannels();
       onJobsRefresh?.();
     } catch (err: unknown) {
