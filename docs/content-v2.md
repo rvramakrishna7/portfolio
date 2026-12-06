@@ -104,7 +104,7 @@ Home | Work | Experience | Skills | Contact, then a theme toggle, then a Resume 
 ## Home: experience (SonicVocal)
 - Label: Experience
 - Heading: A business shouldn't lose a customer just because nobody can answer the phone.
-- Role line: AI and Automation Engineer Intern, Luxecurio Pvt Ltd (SonicVocal). Remote. August 2026 to November 2026.
+- Role line: AI and Automation Engineer Intern, Luxecurio Pvt Ltd (SonicVocal). Remote. October 2026 to November 2026.
 - Problem paragraph: Businesses lose opportunities when calls go unanswered because the owner or staff are busy. Someone has to pick up, understand the request, check the calendar and book the appointment manually.
 - What the product does: SonicVocal is an AI voice platform for businesses. Its agent answers real phone calls, understands what the caller needs, answers common questions from a knowledge base, checks availability and books appointments through Cal.com, records leads and contacts, takes callback and opt-out requests, and transfers to a human when needed. It also runs outbound calling campaigns.
 - My work (7 items, in this order):

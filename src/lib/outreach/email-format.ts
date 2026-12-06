@@ -18,7 +18,7 @@ const PROJECT_LINKS: Record<string, string> = {
 const EXPERIENCE = {
   role: "AI and Automation Engineer Intern",
   company: "Luxecurio Pvt Ltd (SonicVocal)",
-  period: "Remote, August 2026 to November 2026",
+  period: "Remote, October 2026 to November 2026",
   summary: "SonicVocal is an AI voice platform for businesses. Its agent answers real phone calls and books appointments.",
   note: "Some implementation details are confidential. I am happy to walk through my contributions in an interview.",
 };
