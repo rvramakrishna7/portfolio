@@ -27,7 +27,7 @@ export interface StatItem {
   hint: string;
 }
 
-export type TabKey = "today" | "jobs" | "outreach" | "hackathons" | "settings" | "answers" | "pipeline" | "messages" | "visits";
+export type TabKey = "today" | "jobs" | "startups" | "outreach" | "hackathons" | "settings" | "answers" | "pipeline" | "messages" | "visits";
 export type ViewFilter = "shortlist" | "maybe" | "inbox" | "hidden" | "all";
 
 export interface TabConfig {
@@ -41,6 +41,7 @@ export interface TabConfig {
 export const NAV_ITEMS = [
   { key: "today", label: "Today", icon: "today" },
   { key: "jobs", label: "Jobs", icon: "jobs" },
+  { key: "startups", label: "Startups", icon: "startups" },
   { key: "outreach", label: "Outreach", icon: "outreach" },
   { key: "hackathons", label: "Hackathons", icon: "hackathons" },
   { key: "settings", label: "Settings", icon: "settings" },
@@ -60,6 +61,13 @@ export const TABS: TabConfig[] = [
     description: "Curated tech leads and matches",
     emptyHeading: "No jobs found",
     emptyText: "Click 'Run search now' above to ingest active listings.",
+  },
+  {
+    key: "startups",
+    label: "Startups",
+    description: "Startup directory, founder outreach, and reply tracking",
+    emptyHeading: "No startups yet",
+    emptyText: "Add startups to draft personalized founder emails and DMs.",
   },
   {
     key: "outreach",

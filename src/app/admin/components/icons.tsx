@@ -3,6 +3,7 @@ import React from "react";
 export type IconType =
   | "today"
   | "jobs"
+  | "startups"
   | "outreach"
   | "hackathons"
   | "settings"
@@ -48,6 +49,17 @@ export function Icon({ name, size = 18, className, ...props }: IconProps) {
         <svg {...common}>
           <rect x="3" y="7" width="18" height="13" rx="2" />
           <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+        </svg>
+      );
+    case "startups":
+      return (
+        <svg {...common}>
+          <path d="M3 21h18" />
+          <path d="M5 21V7l7-4 7 4v14" />
+          <path d="M9 12h2" />
+          <path d="M13 12h2" />
+          <path d="M9 16h2" />
+          <path d="M13 16h2" />
         </svg>
       );
     case "outreach":

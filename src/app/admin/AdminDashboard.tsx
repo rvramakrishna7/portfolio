@@ -11,6 +11,7 @@ import { VisitsTab } from "./components/VisitsTab";
 import { SettingsTab } from "./components/SettingsTab";
 import { MessagesTab } from "./components/MessagesTab";
 import { PipelineTab } from "./components/PipelineTab";
+import { StartupsView } from "./components/StartupsView";
 import AnswerStudio from "./AnswerStudio";
 import HackathonsPanel from "./HackathonsPanel";
 
@@ -110,6 +111,9 @@ export function AdminDashboard() {
             setActiveTab={setActiveTab}
           />
         )}
+
+        {/* Startups Outreach View */}
+        {activeTab === "startups" && <StartupsView />}
 
         {/* Outreach Calm View */}
         {activeTab === "outreach" && (
