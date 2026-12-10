@@ -23,7 +23,7 @@ export function Experience() {
             <p className="exp-company">Luxecurio Pvt Ltd (SonicVocal)</p>
             <p className="exp-meta">
               <span className="exp-chip">Remote</span>
-              <span className="exp-chip">August 2026 to November 2026</span>
+              <span className="exp-chip">October 2026 to November 2026</span>
             </p>
           </div>
           <p className="intro">
