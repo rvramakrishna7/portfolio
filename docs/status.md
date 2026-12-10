@@ -1,8 +1,15 @@
 # Status: Portfolio site
 
-Current step: J-FIX2 (Fixed surrogate slicing in Neon HTTP queries, parsed relative search dates, and implemented real hackathon eligibility checking with rules reading & LLM judge) completed and verified.
-Locked decisions: see `docs/decision-log.md` (DEC-001 to DEC-016).
+Current step: Startups Outreach Section (`feat/startup-outreach`, DEC-017) built and verified; awaiting owner review before merge to `main`.
+Locked decisions: see `docs/decision-log.md` (DEC-001 to DEC-017).
 Done since last update:
+- Startups Outreach Section (`feat/startup-outreach`, DEC-017):
+  - Migration `db/migrations/014_startups_outreach.sql`: plain SQL (`IF NOT EXISTS`, zero `$$` tokens) adding `startups`, `startup_contacts`, `startup_drafts`, and `startup_prefs`.
+  - Data layer (`src/lib/startups/types.ts`, `src/lib/startups/repository.ts`): full `InMemoryStartupsRepository` and `NeonStartupsRepository` parity with Unicode sanitization (`cleanText`/`safeSlice`), instant search, all 17 categories with live counts, 6 sort modes (`for_you`, `relevance`, `latest`, `oldest`, `az`, `za`), atomic `claimDraftForSend`/`unclaimDraftSend`, and Inbox KPI aggregation.
+  - Website reader & drafting engine (`src/lib/startups/site-reader.ts`, `src/lib/startups/draft.ts`): SSRF-safe `safeFetch` website snippet extraction, 6 tone-tagged DM styles, exact "Three highlights and a 15-minute ask + PS" email generator (Groq LLM with verified `candidate-profile.ts` deterministic fallback), Day 4 / Day 7 follow-ups, and Gmail SMTP sending reusing `send-email.ts` safety guards.
+  - Protected Admin APIs (`src/app/api/admin/startups/*`): 8 routes guarded by `requireAdminApi`, `verifyAdminOrigin`, Zod validation, and `X-Robots-Tag: noindex, nofollow`.
+  - Admin UI (`StartupsView.tsx`, `StartupsDirectory.tsx`, `StartupDetail.tsx`, `StartupComposerModal.tsx`, `StartupsSubViews.tsx`, flat CSS tokens in `src/styles/globals.css`): Startups Grid/Details directory, 17-category filter popover, 6 sorts, Add/Import JSON modal, Startup Detail 4-column facts strip + People to reach + Email whole team, DM 6-style modal, 3-step live Email composer with Preview/Edit white card + Gmail send, Inbox KPIs & thread status filters, Templates preview modal with `{Placeholder}` chips, and Context preferences.
+  - Verification: `typecheck`, `lint`, `check:flat` (253 files), `check:copy` (257 files), `check:numbers` (all 5 public pages), `build`, offline Vitest on `src/lib/startups` (10/10 PASS), Playwright `e2e/admin-startups.spec.ts` (2/2 PASS, 0 axe violations light & dark at 375/1440px, 0 horizontal overflow across 375/768/1024/1280/1440px), and `e2e/admin-ui2.spec.ts` regression (7/7 PASS).
 - Production bugs and hackathon eligibility verification (`J-FIX2`):
   - FIX A (Emoji / Surrogate / NUL Sanitization):
     - Added `src/lib/text/sanitize.ts` providing `cleanText(s)` (uses `toWellFormed` or regex fallback to strip lone UTF-16 surrogates, remove NUL characters, and normalize LS/PS separators), `safeSlice(s, n)` (never cuts across a surrogate pair boundary), and `deepClean(obj)` (recursively cleans string keys and values in payloads).
