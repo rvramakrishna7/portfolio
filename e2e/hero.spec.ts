@@ -65,9 +65,6 @@ test.describe("Hero and proof strip (S2)", () => {
     await expect(accentSpan).toHaveCount(1);
     await expect(accentSpan).toHaveText("faster, simpler and more reliable");
 
-    await expect(page.locator(".hero .status")).toContainText(
-      "Open to software engineering opportunities"
-    );
     await expect(page.locator(".hero .lede")).toHaveText(HERO_INTRO_TEXT);
 
     const primaryCta = page.locator(".hero .cta a.btn.primary");
@@ -181,11 +178,6 @@ test.describe("Hero and proof strip (S2)", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
-
-    const dotAnimationName = await page
-      .locator(".hero .dot")
-      .evaluate((el) => getComputedStyle(el).animationName);
-    expect(dotAnimationName).toBe("none");
 
     const countSpan = page.locator('#proof [data-count="1212"]');
     await expect(countSpan).toHaveText("1,212");

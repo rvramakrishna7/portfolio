@@ -43,10 +43,6 @@ export function Hero() {
       </svg>
 
       <div className="wrap">
-        <p className="status">
-          <span className="dot" aria-hidden="true" /> Open to software
-          engineering opportunities
-        </p>
         <h1 id="hero-title">
           I build software that makes complex work{" "}
           <span className="accent">faster, simpler and more reliable</span>.
